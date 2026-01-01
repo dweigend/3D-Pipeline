@@ -15,14 +15,22 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	try {
+		console.log('Starting 3D generation for:', body.imageUrl);
 		const result = await generate3DModel(body.imageUrl, {
 			lowPoly: body.lowPoly ?? false
 		});
+		console.log('3D generation result:', JSON.stringify(result, null, 2));
+
+		if (!result?.model_glb?.url) {
+			console.error('Invalid result structure:', result);
+			throw new Error('API returned invalid response - no model URL');
+		}
 
 		return json({
 			success: true,
-			modelUrl: result.mesh.url,
-			textures: result.textures
+			modelUrl: result.model_glb.url,
+			thumbnailUrl: result.thumbnail?.url,
+			modelUrls: result.model_urls
 		});
 	} catch (err) {
 		console.error('3D generation error:', err);

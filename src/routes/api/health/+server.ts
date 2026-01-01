@@ -1,8 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { env } from '$env/dynamic/private';
 
 export const GET: RequestHandler = async () => {
-	const hasFalKey = !!process.env.FAL_KEY;
+	const hasFalKey = !!env.FAL_KEY;
 
 	return json({
 		status: 'ok',

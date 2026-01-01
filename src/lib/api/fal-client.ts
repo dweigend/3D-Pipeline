@@ -1,4 +1,14 @@
 import { fal } from '@fal-ai/client';
+import { env } from '$env/dynamic/private';
+
+// Configure fal client lazily (env is only available during request handling)
+let configured = false;
+function ensureFalConfig() {
+	if (!configured) {
+		fal.config({ credentials: env.FAL_KEY });
+		configured = true;
+	}
+}
 
 // Types for Meshy v5 Remesh API
 export type RemeshTopology = 'triangle' | 'quad';
@@ -25,9 +35,23 @@ export interface Hunyuan3DInput {
 	enable_pbr?: boolean;
 }
 
+export interface ModelFile {
+	url: string;
+	content_type: string;
+	file_name: string;
+	file_size: number;
+}
+
 export interface Hunyuan3DOutput {
-	mesh: { url: string; content_type: string };
-	textures?: Array<{ url: string; content_type: string }>;
+	model_glb: ModelFile;
+	thumbnail: ModelFile;
+	model_urls: {
+		glb: ModelFile;
+		fbx: ModelFile | null;
+		obj: ModelFile | null;
+		usdz: ModelFile | null;
+	};
+	seed: number | null;
 }
 
 export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED';
@@ -54,6 +78,7 @@ export async function generate3DModel(
 		onProgress?: ProgressCallback;
 	} = {}
 ): Promise<Hunyuan3DOutput> {
+	ensureFalConfig();
 	const result = await fal.subscribe('fal-ai/hunyuan3d-v3/image-to-3d', {
 		input: {
 			input_image_url: imageUrl,
@@ -100,7 +125,8 @@ export async function generateImage(
 		onProgress?: ProgressCallback;
 	} = {}
 ): Promise<FluxOutput> {
-	const result = await fal.subscribe('fal-ai/flux-2-dev', {
+	ensureFalConfig();
+	const result = await fal.subscribe('fal-ai/flux/dev', {
 		input: {
 			prompt,
 			image_size: options.size ?? 'square_hd',
@@ -133,6 +159,7 @@ export async function remeshModel(
 		onProgress?: ProgressCallback;
 	} = {}
 ): Promise<RemeshOutput> {
+	ensureFalConfig();
 	const result = await fal.subscribe('fal-ai/meshy/v5/remesh', {
 		input: {
 			model_url: modelUrl,

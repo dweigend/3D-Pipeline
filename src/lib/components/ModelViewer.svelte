@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { Canvas } from '@threlte/core';
 	import { T } from '@threlte/core';
-	import { OrbitControls, useGltf } from '@threlte/extras';
+	import { OrbitControls } from '@threlte/extras';
+	import ModelScene from './ModelScene.svelte';
 
 	interface Props {
 		modelUrl?: string;
 	}
 
 	let { modelUrl }: Props = $props();
-
-	const gltf = $derived(modelUrl ? useGltf(modelUrl) : null);
 </script>
 
 <div data-viewer class="h-full min-h-[400px] w-full">
@@ -21,16 +20,8 @@
 		<T.AmbientLight intensity={0.5} />
 		<T.DirectionalLight position={[5, 5, 5]} intensity={1} castShadow />
 
-		{#if gltf}
-			{#await gltf}
-				<!-- Loading placeholder -->
-				<T.Mesh>
-					<T.BoxGeometry args={[0.5, 0.5, 0.5]} />
-					<T.MeshStandardMaterial color="#666" wireframe />
-				</T.Mesh>
-			{:then value}
-				<T is={value.scene} />
-			{/await}
+		{#if modelUrl}
+			<ModelScene {modelUrl} />
 		{:else}
 			<!-- Default cube when no model -->
 			<T.Mesh>
