@@ -1,0 +1,102 @@
+import { fal } from '@fal-ai/client';
+
+// Types for Hunyuan3D API
+export interface Hunyuan3DInput {
+	input_image_url: string;
+	generate_type?: 'Normal' | 'LowPoly';
+	enable_pbr?: boolean;
+}
+
+export interface Hunyuan3DOutput {
+	mesh: { url: string; content_type: string };
+	textures?: Array<{ url: string; content_type: string }>;
+}
+
+export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface ProgressCallback {
+	(status: QueueStatus, logs?: string[]): void;
+}
+
+interface QueueUpdate {
+	status: string;
+	logs?: Array<{ message: string }>;
+}
+
+/**
+ * Generate 3D model from image using Hunyuan3D v3
+ * @param imageUrl - URL of the source image
+ * @param options - Generation options
+ * @returns Generated mesh and textures
+ */
+export async function generate3DModel(
+	imageUrl: string,
+	options: {
+		lowPoly?: boolean;
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<Hunyuan3DOutput> {
+	const result = await fal.subscribe('fal-ai/hunyuan3d-v3/image-to-3d', {
+		input: {
+			input_image_url: imageUrl,
+			generate_type: options.lowPoly ? 'LowPoly' : 'Normal',
+			enable_pbr: true
+		} satisfies Hunyuan3DInput,
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (options.onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				options.onProgress(update.status as QueueStatus, logs);
+			}
+		}
+	});
+
+	return result.data as Hunyuan3DOutput;
+}
+
+// Image generation types
+export interface FluxInput {
+	prompt: string;
+	image_size?:
+		| 'square_hd'
+		| 'square'
+		| 'portrait_4_3'
+		| 'portrait_16_9'
+		| 'landscape_4_3'
+		| 'landscape_16_9';
+	num_inference_steps?: number;
+	guidance_scale?: number;
+}
+
+export interface FluxOutput {
+	images: Array<{ url: string; content_type: string }>;
+}
+
+/**
+ * Generate image from text prompt using FLUX
+ */
+export async function generateImage(
+	prompt: string,
+	options: {
+		size?: FluxInput['image_size'];
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<FluxOutput> {
+	const result = await fal.subscribe('fal-ai/flux-2-dev', {
+		input: {
+			prompt,
+			image_size: options.size ?? 'square_hd',
+			num_inference_steps: 28,
+			guidance_scale: 3.5
+		} satisfies FluxInput,
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (options.onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				options.onProgress(update.status as QueueStatus, logs);
+			}
+		}
+	});
+
+	return result.data as FluxOutput;
+}

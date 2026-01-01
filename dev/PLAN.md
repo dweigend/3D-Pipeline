@@ -121,34 +121,34 @@ Eine End-to-End Pipeline für KI-generierte 3D-Assets mit Svelte 5, Bun und fal.
 
 ### Core Models
 
-| Modell | Funktion | Preis | Zeit | Qualität |
-|--------|----------|-------|------|----------|
-| **hunyuan3d-v3** | Image -> 3D | $0.375 | 30-120s | Best |
-| **hyper3d/rodin/v2** | Image -> 3D | $0.40 | 15-40s | Fast |
-| **meshy/v5/remesh** | Mesh -> Optimized | $0.20 | 3-5min | Topology |
-| **nano-banana-pro/edit** | Image Editing | $0.02 | ~5s | Quick |
-| **flux-2-dev** | Text -> Image | $0.025 | ~10s | High |
+| Modell                   | Funktion          | Preis  | Zeit    | Qualität |
+| ------------------------ | ----------------- | ------ | ------- | -------- |
+| **hunyuan3d-v3**         | Image -> 3D       | $0.375 | 30-120s | Best     |
+| **hyper3d/rodin/v2**     | Image -> 3D       | $0.40  | 15-40s  | Fast     |
+| **meshy/v5/remesh**      | Mesh -> Optimized | $0.20  | 3-5min  | Topology |
+| **nano-banana-pro/edit** | Image Editing     | $0.02  | ~5s     | Quick    |
+| **flux-2-dev**           | Text -> Image     | $0.025 | ~10s    | High     |
 
 ### Segmentation Models
 
-| Modell | Funktion | Preis | Anmerkung |
-|--------|----------|-------|-----------|
-| **sam-3/3d-objects** | Mesh Segmentierung | $0.02 | Object Parts |
-| **sam-3/3d-body** | Human Segmentation | $0.02 | SMPL skeleton |
-| **sam-3/image** | 2D Segmentierung | $0.01 | Pre-processing |
+| Modell               | Funktion           | Preis | Anmerkung      |
+| -------------------- | ------------------ | ----- | -------------- |
+| **sam-3/3d-objects** | Mesh Segmentierung | $0.02 | Object Parts   |
+| **sam-3/3d-body**    | Human Segmentation | $0.02 | SMPL skeleton  |
+| **sam-3/image**      | 2D Segmentierung   | $0.01 | Pre-processing |
 
 ---
 
 ## Tech Stack
 
-| Layer | Technologie | Begründung |
-|-------|-------------|------------|
-| **Frontend** | Svelte 5 + SvelteKit | Runes für State |
-| **UI** | shadcn-svelte + bits-ui | Modern, accessible |
-| **3D Viewer** | Threlte + @threlte/xr | VR Support |
-| **API Client** | @fal-ai/client | Official SDK |
-| **Backend** | SvelteKit API Routes | API key protection |
-| **VR/AR** | WebXR via Threlte | Meta Quest |
+| Layer          | Technologie             | Begründung         |
+| -------------- | ----------------------- | ------------------ |
+| **Frontend**   | Svelte 5 + SvelteKit    | Runes für State    |
+| **UI**         | shadcn-svelte + bits-ui | Modern, accessible |
+| **3D Viewer**  | Threlte + @threlte/xr   | VR Support         |
+| **API Client** | @fal-ai/client          | Official SDK       |
+| **Backend**    | SvelteKit API Routes    | API key protection |
+| **VR/AR**      | WebXR via Threlte       | Meta Quest         |
 
 ---
 
@@ -185,12 +185,12 @@ Eine End-to-End Pipeline für KI-generierte 3D-Assets mit Svelte 5, Bun und fal.
 
 ## Entscheidungen
 
-| Frage | Entscheidung |
-|-------|--------------|
-| Backend | 100% fal.ai API - kein Python Backend |
-| VR/AR | Meta Quest via WebXR (Threlte XR) |
-| Segmentierung | SAM 3D (fal.ai) - $0.02/gen |
-| Batch | Einzeln (später erweiterbar) |
+| Frage         | Entscheidung                          |
+| ------------- | ------------------------------------- |
+| Backend       | 100% fal.ai API - kein Python Backend |
+| VR/AR         | Meta Quest via WebXR (Threlte XR)     |
+| Segmentierung | SAM 3D (fal.ai) - $0.02/gen           |
+| Batch         | Einzeln (später erweiterbar)          |
 
 ---
 
@@ -229,11 +229,11 @@ src/
 
 ## Kosten pro Asset
 
-| Schritt | Modell | Preis |
-|---------|--------|-------|
-| Image Generation | Flux 2 Dev | $0.025 |
-| Image Edit | Nano Banana Pro | $0.02 |
-| 3D Generation | Hunyuan3D-v3 | $0.375 |
-| Remeshing | Meshy v5 | $0.20 |
-| Segmentation | SAM 3D | $0.02 |
-| **Total** | | **~$0.64/Asset**
+| Schritt          | Modell          | Preis            |
+| ---------------- | --------------- | ---------------- |
+| Image Generation | Flux 2 Dev      | $0.025           |
+| Image Edit       | Nano Banana Pro | $0.02            |
+| 3D Generation    | Hunyuan3D-v3    | $0.375           |
+| Remeshing        | Meshy v5        | $0.20            |
+| Segmentation     | SAM 3D          | $0.02            |
+| **Total**        |                 | **~$0.64/Asset** |

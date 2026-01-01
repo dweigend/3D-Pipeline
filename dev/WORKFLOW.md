@@ -49,12 +49,12 @@ Standard-Workflow für die 3D Pipeline Entwicklung.
 git add -A && git commit -m "checkpoint: vor 3d-pipeline setup"
 ```
 
-| # | Task | Dateien | Test |
-|---|------|---------|------|
-| 1.1 | fal.ai Client Setup | `.env`, `src/lib/api/fal-client.ts` | API Key validieren |
-| 1.2 | Threlte Installation | `package.json`, `src/lib/components/ModelViewer.svelte` | Cube rendern |
-| 1.3 | shadcn-svelte Init | `components.json`, `src/app.css` | Button rendern |
-| 1.4 | OKLCH Theme Integration | `src/app.css` | Dark mode toggle |
+| #   | Task                    | Dateien                                                 | Test               |
+| --- | ----------------------- | ------------------------------------------------------- | ------------------ |
+| 1.1 | fal.ai Client Setup     | `.env`, `src/lib/api/fal-client.ts`                     | API Key validieren |
+| 1.2 | Threlte Installation    | `package.json`, `src/lib/components/ModelViewer.svelte` | Cube rendern       |
+| 1.3 | shadcn-svelte Init      | `components.json`, `src/app.css`                        | Button rendern     |
+| 1.4 | OKLCH Theme Integration | `src/app.css`                                           | Dark mode toggle   |
 
 ```bash
 bun check && bun lint
@@ -71,12 +71,12 @@ git add -A && git commit -m "feat: add 3d pipeline foundation"
 git add -A && git commit -m "checkpoint: vor image-generation"
 ```
 
-| # | Task | Dateien | Test |
-|---|------|---------|------|
-| 2.1 | Image Uploader Component | `src/lib/components/ImageUploader.svelte` | Drag & Drop funktioniert |
-| 2.2 | Flux 2 Dev API Route | `src/routes/api/generate-image/+server.ts` | Text -> Image |
-| 2.3 | Nano Banana Edit Route | `src/routes/api/edit-image/+server.ts` | Image -> Edited Image |
-| 2.4 | Pipeline State Store | `src/lib/stores/pipeline.svelte.ts` | State reaktiv |
+| #   | Task                     | Dateien                                    | Test                     |
+| --- | ------------------------ | ------------------------------------------ | ------------------------ |
+| 2.1 | Image Uploader Component | `src/lib/components/ImageUploader.svelte`  | Drag & Drop funktioniert |
+| 2.2 | Flux 2 Dev API Route     | `src/routes/api/generate-image/+server.ts` | Text -> Image            |
+| 2.3 | Nano Banana Edit Route   | `src/routes/api/edit-image/+server.ts`     | Image -> Edited Image    |
+| 2.4 | Pipeline State Store     | `src/lib/stores/pipeline.svelte.ts`        | State reaktiv            |
 
 ```bash
 bun check && bun lint
@@ -93,12 +93,12 @@ git add -A && git commit -m "feat: add image generation flow"
 git add -A && git commit -m "checkpoint: vor 3d-generation"
 ```
 
-| # | Task | Dateien | Test |
-|---|------|---------|------|
-| 3.1 | Hunyuan3D-v3 API Route | `src/routes/api/generate-3d/+server.ts` | GLB generiert |
-| 3.2 | Queue Status Polling | `src/lib/api/fal-client.ts` | Progress angezeigt |
-| 3.3 | ModelViewer GLB Loading | `src/lib/components/ModelViewer.svelte` | GLB wird angezeigt |
-| 3.4 | Pipeline Stepper UI | `src/lib/components/PipelineStepper.svelte` | Steps clickable |
+| #   | Task                    | Dateien                                     | Test               |
+| --- | ----------------------- | ------------------------------------------- | ------------------ |
+| 3.1 | Hunyuan3D-v3 API Route  | `src/routes/api/generate-3d/+server.ts`     | GLB generiert      |
+| 3.2 | Queue Status Polling    | `src/lib/api/fal-client.ts`                 | Progress angezeigt |
+| 3.3 | ModelViewer GLB Loading | `src/lib/components/ModelViewer.svelte`     | GLB wird angezeigt |
+| 3.4 | Pipeline Stepper UI     | `src/lib/components/PipelineStepper.svelte` | Steps clickable    |
 
 ```bash
 bun check && bun lint
@@ -115,12 +115,12 @@ git add -A && git commit -m "feat: add 3d generation with viewer"
 git add -A && git commit -m "checkpoint: vor mesh-optimization"
 ```
 
-| # | Task | Dateien | Test |
-|---|------|---------|------|
-| 4.1 | Meshy Remesh API Route | `src/routes/api/remesh/+server.ts` | Mesh wird remeshed |
-| 4.2 | Parameter Panel | `src/lib/components/ParameterPanel.svelte` | Polygon count slider |
-| 4.3 | Before/After Viewer | `src/lib/components/CompareViewer.svelte` | Side-by-side |
-| 4.4 | Export Options | `src/lib/components/ExportPanel.svelte` | GLB/FBX download |
+| #   | Task                   | Dateien                                    | Test                 |
+| --- | ---------------------- | ------------------------------------------ | -------------------- |
+| 4.1 | Meshy Remesh API Route | `src/routes/api/remesh/+server.ts`         | Mesh wird remeshed   |
+| 4.2 | Parameter Panel        | `src/lib/components/ParameterPanel.svelte` | Polygon count slider |
+| 4.3 | Before/After Viewer    | `src/lib/components/CompareViewer.svelte`  | Side-by-side         |
+| 4.4 | Export Options         | `src/lib/components/ExportPanel.svelte`    | GLB/FBX download     |
 
 ```bash
 bun check && bun lint
@@ -137,12 +137,12 @@ git add -A && git commit -m "feat: add mesh remeshing with comparison"
 git add -A && git commit -m "checkpoint: vor segmentation"
 ```
 
-| # | Task | Dateien | Test |
-|---|------|---------|------|
-| 5.1 | SAM 3D Objects API | `src/routes/api/segment/+server.ts` | Objekte segmentiert |
-| 5.2 | SAM 3D Body API | `src/routes/api/segment-body/+server.ts` | Human-Meshes SMPL |
-| 5.3 | Segment Viewer | `src/lib/components/SegmentViewer.svelte` | Parts farbig |
-| 5.4 | Part Export | `src/lib/components/PartExport.svelte` | Parts als GLB |
+| #   | Task               | Dateien                                   | Test                |
+| --- | ------------------ | ----------------------------------------- | ------------------- |
+| 5.1 | SAM 3D Objects API | `src/routes/api/segment/+server.ts`       | Objekte segmentiert |
+| 5.2 | SAM 3D Body API    | `src/routes/api/segment-body/+server.ts`  | Human-Meshes SMPL   |
+| 5.3 | Segment Viewer     | `src/lib/components/SegmentViewer.svelte` | Parts farbig        |
+| 5.4 | Part Export        | `src/lib/components/PartExport.svelte`    | Parts als GLB       |
 
 ```bash
 bun check && bun lint
@@ -159,12 +159,12 @@ git add -A && git commit -m "feat: add mesh segmentation via SAM 3D"
 git add -A && git commit -m "checkpoint: vor polish"
 ```
 
-| # | Task | Dateien | Test |
-|---|------|---------|------|
-| 6.1 | Error Boundaries | Alle Components | Fehler angezeigt |
-| 6.2 | Loading States | Alle API Routes | Skeleton UI |
-| 6.3 | Responsive Design | `src/app.css` | Mobile funktioniert |
-| 6.4 | Deploy Setup | `Dockerfile`, `docker-compose.yml` | Container läuft |
+| #   | Task              | Dateien                            | Test                |
+| --- | ----------------- | ---------------------------------- | ------------------- |
+| 6.1 | Error Boundaries  | Alle Components                    | Fehler angezeigt    |
+| 6.2 | Loading States    | Alle API Routes                    | Skeleton UI         |
+| 6.3 | Responsive Design | `src/app.css`                      | Mobile funktioniert |
+| 6.4 | Deploy Setup      | `Dockerfile`, `docker-compose.yml` | Container läuft     |
 
 ```bash
 bun check && bun lint
@@ -194,14 +194,14 @@ git add -A && git commit -m "feat: xyz"
 
 ## Commit-Typen
 
-| Typ | Beschreibung |
-|-----|--------------|
-| `feat:` | Neues Feature |
-| `fix:` | Bugfix |
+| Typ         | Beschreibung                      |
+| ----------- | --------------------------------- |
+| `feat:`     | Neues Feature                     |
+| `fix:`      | Bugfix                            |
 | `refactor:` | Code-Umbau ohne Funktionsänderung |
-| `style:` | Formatierung, CSS |
-| `docs:` | Dokumentation |
-| `chore:` | Build, Dependencies |
+| `style:`    | Formatierung, CSS                 |
+| `docs:`     | Dokumentation                     |
+| `chore:`    | Build, Dependencies               |
 
 **Beispiele:**
 

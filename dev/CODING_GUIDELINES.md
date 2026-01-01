@@ -27,28 +27,27 @@ src/routes/api/      → Server routes (secrets)
 
 ## 4. Separation of Concerns
 
-| Layer | Does |
-|-------|------|
-| Components | Render UI |
-| Stores | Manage state |
-| API | Fetch data |
-| app.css | All styling |
+| Layer      | Does         |
+| ---------- | ------------ |
+| Components | Render UI    |
+| Stores     | Manage state |
+| API        | Fetch data   |
+| app.css    | All styling  |
 
 ## 5. shadcn-svelte First
 
 **Default**: Use shadcn-svelte for all UI components.
 
 ```svelte
-import { Button } from "$lib/components/ui/button";
-import { Card } from "$lib/components/ui/card";
-import { Progress } from "$lib/components/ui/progress";
-import { Tabs } from "$lib/components/ui/tabs";
+import {Button} from "$lib/components/ui/button"; import {Card} from "$lib/components/ui/card"; import
+{Progress} from "$lib/components/ui/progress"; import {Tabs} from "$lib/components/ui/tabs";
 
 <Button>Click</Button>
 <Card.Root><Card.Content>...</Card.Content></Card.Root>
 ```
 
 **Install components**:
+
 ```bash
 bunx shadcn-svelte@latest add button card progress tabs slider
 ```
@@ -63,12 +62,15 @@ All custom styles go in `app.css` using CSS variables:
 
 ```css
 :root {
-  --accent: oklch(0.55 0.2 250);
+	--accent: oklch(0.55 0.2 250);
 }
 
 /* Custom styles via data-attributes */
-[data-pipeline] { @apply border-accent; }
+[data-pipeline] {
+	@apply border-accent;
+}
 ```
 
 ---
-*Language: EN | Commits: type: message*
+
+_Language: EN | Commits: type: message_

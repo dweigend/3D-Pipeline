@@ -10,4 +10,11 @@ declare global {
 	}
 }
 
+declare namespace svelteHTML {
+	interface HTMLAttributes {
+		'data-variant'?: string;
+		'data-viewer'?: string | 'loading';
+	}
+}
+
 export {};
