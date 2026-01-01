@@ -10,6 +10,7 @@
 - [x] Coding guidelines established
 - [x] SESSION1_PLAN.md created with code examples
 - [x] **Session 1 Complete** - Foundation implemented
+- [x] **Browser tested** - Chrome MCP validated both viewers
 
 ## Research Findings (2025)
 
@@ -41,36 +42,32 @@
 | VR Components | `VRButton`, `XR`, `Controller`, `Hand`   |
 | DRACO         | Supported via `dracoLoader` prop         |
 
-## Next Steps: Session 1
+## Next Steps: Session 2 (Image Generation)
 
-### Dependencies to Install
+### Goals
 
-```bash
-bun add @threlte/core @threlte/extras @threlte/xr three @fal-ai/client bits-ui
-bun add -D @types/three
-bunx shadcn-svelte@latest init
-bunx shadcn-svelte@latest add button card progress tabs slider
-```
+1. Image upload functionality (drag & drop, file picker)
+2. FLUX text-to-image generation via fal.ai
+3. Source image preview in UI
+4. Connect pipeline store to API calls
 
-### Files to Create
+### Files to Create/Modify
 
-| Priority | File                                    | Purpose          |
-| -------- | --------------------------------------- | ---------------- |
-| 1        | `CLAUDE.md`                             | Project rules    |
-| 2        | `.env.example`                          | Env template     |
-| 3        | `src/lib/api/fal-client.ts`             | fal.ai wrapper   |
-| 4        | `src/lib/stores/pipeline.svelte.ts`     | State management |
-| 5        | `src/lib/components/ModelViewer.svelte` | 3D viewer        |
-| 6        | `src/lib/components/VRViewer.svelte`    | VR viewer        |
-| 7        | `src/app.css`                           | OKLCH theme      |
+| Priority | File                                | Purpose                    |
+| -------- | ----------------------------------- | -------------------------- |
+| 1        | `src/routes/api/generate/+server.ts`| Server-side fal.ai calls   |
+| 2        | `src/lib/components/ImageUpload.svelte` | Drag & drop upload     |
+| 3        | `src/lib/components/ImagePreview.svelte` | Source image display  |
+| 4        | `src/routes/+page.svelte`           | Wire up upload + generate  |
 
-### Validation Checklist
+### Session 1 Validation (Completed)
 
 - [x] `bun dev` starts without errors
 - [x] `bun check` passes TypeScript
-- [x] ModelViewer renders test cube (pink cube placeholder)
-- [x] VRViewer component ready (VRButton for WebXR browsers)
-- [x] OKLCH theme configured (dark/light via system preference)
+- [x] ModelViewer renders pink test cube
+- [x] VRViewer renders purple cube + floor
+- [x] VRButton shows "VR unsupported" on desktop (correct)
+- [x] No console errors after fixes
 
 ## Key Decisions
 
@@ -82,6 +79,30 @@ bunx shadcn-svelte@latest add button card progress tabs slider
 | UI Library   | shadcn-svelte + bits-ui   | Native OKLCH, accessible      |
 | Styling      | app.css + data-attributes | Separation of concerns        |
 | 3D Format    | GLB primary               | Web-optimized, DRACO support  |
+
+## Session 1 Fixes (During Testing)
+
+| Issue | Fix | File |
+|-------|-----|------|
+| OrbitControls error | Must be child of Camera | `ModelViewer.svelte:17` |
+| VRViewer blank on desktop | Move scene outside `<XR>` | `VRViewer.svelte` |
+
+### Threlte Lessons Learned
+
+```svelte
+<!-- ✅ CORRECT: OrbitControls inside Camera -->
+<T.PerspectiveCamera makeDefault position={[0, 1.5, 3]}>
+  <OrbitControls enableDamping />
+</T.PerspectiveCamera>
+
+<!-- ✅ CORRECT: Scene outside XR for desktop rendering -->
+<Canvas>
+  <XR>
+    <Controller left />  <!-- VR-only -->
+  </XR>
+  <T.Mesh />  <!-- Renders on desktop AND VR -->
+</Canvas>
+```
 
 ## Known Issues
 
@@ -123,15 +144,27 @@ bunx shadcn-svelte@latest add button card progress tabs slider
 - `shadcn-svelte` components (button, card, progress, tabs, slider)
 - `bits-ui`, `tailwind-variants`, `clsx`, `tailwind-merge`
 
-## Quick Start Next Session
+## Quick Start Session 2
 
 ```bash
 cd /Users/weigend/Documents/GitHub/3D-Pipeline/bun_pipeline
 bun dev
 # Open http://localhost:5173
-# Implement image upload and generation
+
+# Session 2 Tasks:
+# 1. Create ImageUpload component
+# 2. Add /api/generate endpoint
+# 3. Wire up FLUX text-to-image
+# 4. Show source image preview
+```
+
+## Git Log
+
+```
+6147f01 feat: ✨ session 1 foundation setup
+271619a chore: 🎉 init project with session 0 planning
 ```
 
 ---
 
-_Last updated: 2025-12-31 | Session 1 Complete_
+_Last updated: 2026-01-01 | Session 1 Complete, Ready for Session 2_
