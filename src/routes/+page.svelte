@@ -1,9 +1,73 @@
 <script lang="ts">
 	import ModelViewer from '$lib/components/ModelViewer.svelte';
+	import ImageUpload from '$lib/components/ImageUpload.svelte';
+	import ImagePreview from '$lib/components/ImagePreview.svelte';
+	import PromptInput from '$lib/components/PromptInput.svelte';
 	import { pipeline } from '$lib/stores/pipeline.svelte';
-	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Progress from '$lib/components/ui/progress';
+	import * as Tabs from '$lib/components/ui/tabs';
+
+	let activeTab = $state('upload');
+
+	type GenerateRequest = { type: 'upload'; imageData: string } | { type: 'text'; prompt: string };
+
+	async function callGenerateApi(request: GenerateRequest): Promise<string> {
+		const response = await fetch('/api/generate', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(request)
+		});
+
+		if (!response.ok) {
+			const errorData = await response.json();
+			throw new Error(errorData.message || 'Request failed');
+		}
+
+		const data = await response.json();
+		return data.imageUrl;
+	}
+
+	async function handleImageSelected(imageData: string) {
+		pipeline.setStep('uploading');
+		pipeline.setProgress(10, 'Processing image...');
+
+		try {
+			const imageUrl = await callGenerateApi({ type: 'upload', imageData });
+			pipeline.setSourceImage(imageUrl);
+			pipeline.setStep('idle');
+			pipeline.setProgress(100, 'Image ready');
+		} catch (err) {
+			pipeline.setError(err instanceof Error ? err.message : 'Upload failed');
+		}
+	}
+
+	async function handlePromptGenerate(prompt: string) {
+		pipeline.setStep('generating-image');
+		pipeline.setProgress(10, 'Generating image from prompt...');
+
+		try {
+			const imageUrl = await callGenerateApi({ type: 'text', prompt });
+			pipeline.setSourceImage(imageUrl);
+			pipeline.setStep('idle');
+			pipeline.setProgress(100, 'Image generated');
+		} catch (err) {
+			pipeline.setError(err instanceof Error ? err.message : 'Generation failed');
+		}
+	}
+
+	function handleContinueTo3D() {
+		// Session 3 will implement this
+		pipeline.setStep('generating-3d');
+		pipeline.addLog('Starting 3D generation...');
+	}
+
+	function handleClear() {
+		pipeline.reset();
+	}
+
+	const hasSourceImage = $derived(!!pipeline.sourceImageUrl);
+	const isProcessing = $derived(pipeline.isProcessing);
 </script>
 
 <svelte:head>
@@ -24,15 +88,39 @@
 				<Card.Description>Upload an image or generate one from text</Card.Description>
 			</Card.Header>
 			<Card.Content class="space-y-4">
-				{#if pipeline.isProcessing}
+				{#if isProcessing}
+					<!-- Processing State -->
 					<div class="space-y-2">
 						<p class="text-muted-foreground text-sm">
-							{pipeline.step.replace('-', ' ').toUpperCase()}
+							{pipeline.step.replace(/-/g, ' ').toUpperCase()}
 						</p>
 						<Progress.Root value={pipeline.progress} class="w-full" />
 					</div>
+				{:else if hasSourceImage}
+					<!-- Image Preview State -->
+					<ImagePreview
+						imageUrl={pipeline.sourceImageUrl!}
+						onContinue={handleContinueTo3D}
+						onClear={handleClear}
+						{isProcessing}
+					/>
 				{:else}
-					<Button data-variant="pipeline" class="w-full">Upload Image</Button>
+					<!-- Input State -->
+					<Tabs.Root bind:value={activeTab}>
+						<Tabs.List class="grid w-full grid-cols-2">
+							<Tabs.Trigger value="upload">Upload Image</Tabs.Trigger>
+							<Tabs.Trigger value="generate">Generate from Text</Tabs.Trigger>
+						</Tabs.List>
+						<Tabs.Content value="upload" class="mt-4">
+							<ImageUpload
+								onImageSelected={handleImageSelected}
+								onError={(msg) => pipeline.setError(msg)}
+							/>
+						</Tabs.Content>
+						<Tabs.Content value="generate" class="mt-4">
+							<PromptInput onGenerate={handlePromptGenerate} />
+						</Tabs.Content>
+					</Tabs.Root>
 				{/if}
 
 				{#if pipeline.error}
@@ -41,7 +129,7 @@
 
 				{#if pipeline.logs.length > 0}
 					<div class="bg-muted mt-4 max-h-32 overflow-y-auto rounded-md p-3">
-						{#each pipeline.logs as log}
+						{#each pipeline.logs as log, i (i)}
 							<p class="text-muted-foreground font-mono text-xs">{log}</p>
 						{/each}
 					</div>
@@ -56,8 +144,10 @@
 				<Card.Description>
 					{#if pipeline.modelUrl}
 						Model loaded
+					{:else if pipeline.sourceImageUrl}
+						Source image ready - click "Generate 3D" to proceed
 					{:else}
-						Waiting for model...
+						Waiting for image...
 					{/if}
 				</Card.Description>
 			</Card.Header>
@@ -69,6 +159,7 @@
 
 	<!-- VR Link -->
 	<div class="mt-6 text-center">
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 		<a href="/vr" class="text-accent hover:underline"> Open VR Viewer </a>
 	</div>
 </main>
