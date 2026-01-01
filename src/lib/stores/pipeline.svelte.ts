@@ -8,12 +8,21 @@ export type PipelineStep =
 
 export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED' | null;
 
+export type RemeshTopology = 'triangle' | 'quad';
+
+export interface OptimizationOptions {
+	polycount: number;
+	topology: RemeshTopology;
+}
+
 export interface PipelineState {
 	step: PipelineStep;
 	progress: number;
 	logs: string[];
 	sourceImageUrl: string | null;
 	modelUrl: string | null;
+	optimizedModelUrl: string | null;
+	optimizationOptions: OptimizationOptions;
 	error: string | null;
 	queueStatus: QueueStatus;
 }
@@ -25,6 +34,8 @@ function createPipelineStore() {
 		logs: [],
 		sourceImageUrl: null,
 		modelUrl: null,
+		optimizedModelUrl: null,
+		optimizationOptions: { polycount: 30000, topology: 'triangle' },
 		error: null,
 		queueStatus: null
 	});
@@ -60,6 +71,14 @@ function createPipelineStore() {
 
 		get queueStatus() {
 			return state.queueStatus;
+		},
+
+		get optimizedModelUrl() {
+			return state.optimizedModelUrl;
+		},
+
+		get optimizationOptions() {
+			return state.optimizationOptions;
 		},
 
 		get isProcessing() {
@@ -105,6 +124,16 @@ function createPipelineStore() {
 			}
 		},
 
+		setOptimizedModel(url: string) {
+			state.optimizedModelUrl = url;
+			state.step = 'complete';
+			state.progress = 100;
+		},
+
+		setOptimizationOptions(options: Partial<OptimizationOptions>) {
+			state.optimizationOptions = { ...state.optimizationOptions, ...options };
+		},
+
 		reset() {
 			state = {
 				step: 'idle',
@@ -112,6 +141,8 @@ function createPipelineStore() {
 				logs: [],
 				sourceImageUrl: null,
 				modelUrl: null,
+				optimizedModelUrl: null,
+				optimizationOptions: { polycount: 30000, topology: 'triangle' },
 				error: null,
 				queueStatus: null
 			};

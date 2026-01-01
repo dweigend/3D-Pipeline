@@ -1,5 +1,23 @@
 import { fal } from '@fal-ai/client';
 
+// Types for Meshy v5 Remesh API
+export type RemeshTopology = 'triangle' | 'quad';
+
+export interface RemeshInput {
+	model_url: string;
+	target_polycount?: number;
+	topology?: RemeshTopology;
+	target_formats?: string[];
+}
+
+export interface RemeshOutput {
+	model_glb: { url: string; file_size: number; file_name: string; content_type: string };
+	model_urls: Record<
+		string,
+		{ url: string; file_size: number; file_name: string; content_type: string }
+	>;
+}
+
 // Types for Hunyuan3D API
 export interface Hunyuan3DInput {
 	input_image_url: string;
@@ -99,4 +117,37 @@ export async function generateImage(
 	});
 
 	return result.data as FluxOutput;
+}
+
+/**
+ * Optimize mesh using Meshy v5 Remesh
+ * @param modelUrl - URL of the source 3D model (GLB/OBJ/FBX)
+ * @param options - Remesh options (polycount, topology)
+ * @returns Optimized mesh URL and file size
+ */
+export async function remeshModel(
+	modelUrl: string,
+	options: {
+		polycount?: number;
+		topology?: RemeshTopology;
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<RemeshOutput> {
+	const result = await fal.subscribe('fal-ai/meshy/v5/remesh', {
+		input: {
+			model_url: modelUrl,
+			target_polycount: options.polycount ?? 30000,
+			topology: options.topology ?? 'triangle',
+			target_formats: ['glb'] as const
+		},
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (options.onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				options.onProgress(update.status as QueueStatus, logs);
+			}
+		}
+	});
+
+	return result.data as RemeshOutput;
 }

@@ -7,8 +7,12 @@
 	import * as Card from '$lib/components/ui/card';
 	import * as Progress from '$lib/components/ui/progress';
 	import * as Tabs from '$lib/components/ui/tabs';
+	import * as Slider from '$lib/components/ui/slider';
+	import { Button } from '$lib/components/ui/button';
 
 	let activeTab = $state('upload');
+	let showOptimizeOptions = $state(false);
+	let polycountValue = $state<number[]>([30000]);
 
 	type GenerateRequest = { type: 'upload'; imageData: string } | { type: 'text'; prompt: string };
 
@@ -87,10 +91,46 @@
 
 	function handleClear() {
 		pipeline.reset();
+		showOptimizeOptions = false;
+		polycountValue = [30000];
+	}
+
+	async function handleOptimizeMesh() {
+		if (!pipeline.modelUrl) return;
+
+		pipeline.setStep('optimizing');
+		pipeline.setProgress(10, 'Initiating mesh optimization...');
+
+		try {
+			const response = await fetch('/api/remesh', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					modelUrl: pipeline.modelUrl,
+					polycount: polycountValue[0],
+					topology: pipeline.optimizationOptions.topology
+				})
+			});
+
+			if (!response.ok) {
+				const errorData = await response.json();
+				throw new Error(errorData.message || 'Optimization failed');
+			}
+
+			const data = await response.json();
+			pipeline.setOptimizedModel(data.modelUrl);
+			pipeline.addLog(`Mesh optimized to ${polycountValue[0].toLocaleString()} polygons`);
+			showOptimizeOptions = false;
+		} catch (err) {
+			pipeline.setError(err instanceof Error ? err.message : 'Optimization failed');
+		}
 	}
 
 	const hasSourceImage = $derived(!!pipeline.sourceImageUrl);
 	const isProcessing = $derived(pipeline.isProcessing);
+	const hasModel = $derived(!!pipeline.modelUrl);
+	const hasOptimizedModel = $derived(!!pipeline.optimizedModelUrl);
+	const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOptimizedModel);
 </script>
 
 <svelte:head>
@@ -120,7 +160,60 @@
 						<Progress.Root value={pipeline.progress} class="w-full" />
 						{#if pipeline.step === 'generating-3d'}
 							<p class="text-muted-foreground text-xs">This typically takes 30-60 seconds</p>
+						{:else if pipeline.step === 'optimizing'}
+							<p class="text-muted-foreground text-xs">Mesh optimization takes 3-5 minutes</p>
 						{/if}
+					</div>
+				{:else if canOptimize}
+					<!-- Optimization Available State -->
+					<div class="space-y-4">
+						<div class="bg-muted/30 rounded-md p-4">
+							<p class="mb-2 font-medium">3D Model Generated</p>
+							<p class="text-muted-foreground text-sm">
+								You can now optimize the mesh for better performance.
+							</p>
+						</div>
+
+						{#if !showOptimizeOptions}
+							<div class="flex gap-2">
+								<Button onclick={() => (showOptimizeOptions = true)}>Optimize Mesh</Button>
+								<Button variant="outline" onclick={handleClear}>Start Over</Button>
+							</div>
+						{:else}
+							<div class="space-y-4 rounded-md border p-4">
+								<div class="space-y-2">
+									<p class="text-sm font-medium">
+										Target Polygons: {polycountValue[0].toLocaleString()}
+									</p>
+									<Slider.Root
+										type="multiple"
+										bind:value={polycountValue}
+										min={100}
+										max={100000}
+										step={1000}
+									/>
+									<p class="text-muted-foreground text-xs">Range: 100 - 100,000 polygons</p>
+								</div>
+
+								<div class="flex gap-2">
+									<Button onclick={handleOptimizeMesh}>Start Optimization</Button>
+									<Button variant="outline" onclick={() => (showOptimizeOptions = false)}>
+										Cancel
+									</Button>
+								</div>
+							</div>
+						{/if}
+					</div>
+				{:else if hasOptimizedModel}
+					<!-- Optimization Complete State -->
+					<div class="space-y-4">
+						<div class="bg-muted/30 rounded-md p-4">
+							<p class="mb-2 font-medium">Mesh Optimization Complete</p>
+							<p class="text-muted-foreground text-sm">
+								Optimized to {polycountValue[0].toLocaleString()} polygons.
+							</p>
+						</div>
+						<Button variant="outline" onclick={handleClear}>Start Over</Button>
 					</div>
 				{:else if hasSourceImage}
 					<!-- Image Preview State -->
@@ -164,23 +257,46 @@
 		</Card.Root>
 
 		<!-- 3D Viewer -->
-		<Card.Root class="p-6">
-			<Card.Header>
-				<Card.Title>3D Preview</Card.Title>
-				<Card.Description>
-					{#if pipeline.modelUrl}
-						Model loaded
-					{:else if pipeline.sourceImageUrl}
-						Source image ready - click "Generate 3D" to proceed
-					{:else}
-						Waiting for image...
-					{/if}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<ModelViewer modelUrl={pipeline.modelUrl ?? undefined} />
-			</Card.Content>
-		</Card.Root>
+		{#if hasOptimizedModel}
+			<!-- Comparison View -->
+			<div class="space-y-4">
+				<Card.Root class="p-4">
+					<Card.Header class="pb-2">
+						<Card.Title class="text-lg">Original Model</Card.Title>
+					</Card.Header>
+					<Card.Content>
+						<ModelViewer modelUrl={pipeline.modelUrl ?? undefined} />
+					</Card.Content>
+				</Card.Root>
+				<Card.Root class="p-4">
+					<Card.Header class="pb-2">
+						<Card.Title class="text-lg">Optimized Model</Card.Title>
+					</Card.Header>
+					<Card.Content>
+						<ModelViewer modelUrl={pipeline.optimizedModelUrl ?? undefined} />
+					</Card.Content>
+				</Card.Root>
+			</div>
+		{:else}
+			<!-- Single Viewer -->
+			<Card.Root class="p-6">
+				<Card.Header>
+					<Card.Title>3D Preview</Card.Title>
+					<Card.Description>
+						{#if pipeline.modelUrl}
+							Model loaded
+						{:else if pipeline.sourceImageUrl}
+							Source image ready - click "Generate 3D" to proceed
+						{:else}
+							Waiting for image...
+						{/if}
+					</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<ModelViewer modelUrl={pipeline.modelUrl ?? undefined} />
+				</Card.Content>
+			</Card.Root>
+		{/if}
 	</div>
 
 	<!-- VR Link -->
