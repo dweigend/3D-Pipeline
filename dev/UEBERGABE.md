@@ -1,57 +1,48 @@
-# Handover: Session 2 (Image Generation) → Session 3 (3D Generation)
+# Handover: Session 3 (3D Generation) → Session 4 (Mesh Optimization)
 
 ## Current Status
 
 - [x] Session 1 Complete - Foundation implemented
 - [x] Session 2 Complete - Image upload & FLUX generation
+- [x] Session 3 Complete - Hunyuan3D 3D generation
 - [x] shadcn-svelte components consistently used
-- [x] Tabs UI for upload/generate modes
-- [x] API endpoint protecting FAL_KEY
+- [x] API endpoints protecting FAL_KEY
 
-## Session 2 Deliverables
+## Session 3 Deliverables
 
 ### Files Created
 
-| File                                     | Purpose                        |
-| ---------------------------------------- | ------------------------------ |
-| `src/routes/api/generate/+server.ts`     | Server-side fal.ai calls       |
-| `src/lib/components/ImageUpload.svelte`  | Drag & drop with file picker   |
-| `src/lib/components/ImagePreview.svelte` | Source image display + actions |
-| `src/lib/components/PromptInput.svelte`  | FLUX text prompt form          |
-| `src/lib/components/ui/input/`           | shadcn Input component         |
-| `src/lib/components/ui/textarea/`        | shadcn Textarea component      |
+| File                                    | Purpose                |
+| --------------------------------------- | ---------------------- |
+| `src/routes/api/generate-3d/+server.ts` | Hunyuan3D API endpoint |
 
 ### Files Modified
 
-| File                      | Changes                                    |
-| ------------------------- | ------------------------------------------ |
-| `src/routes/+page.svelte` | Tabs UI, image flow, API integration       |
-| `src/app.css`             | Dropzone styles (`[data-slot="dropzone"]`) |
+| File                                | Changes                                  |
+| ----------------------------------- | ---------------------------------------- |
+| `src/routes/+page.svelte`           | Implemented `handleContinueTo3D()`       |
+| `src/lib/stores/pipeline.svelte.ts` | Added `queueStatus` + `setQueueStatus()` |
 
-### Component Patterns Used
+### API Flow Implemented
 
-```svelte
-<!-- shadcn-svelte pattern: data-slot for styling -->
-<div data-slot="dropzone" data-dragging={isDragging}>
-	<!-- Uses cn() for class merging -->
-</div>
-
-<!-- Compose with shadcn components -->
-<Textarea bind:value={prompt} />
-<Button data-variant="pipeline">Generate</Button>
+```
+ImagePreview "Generate 3D" → /api/generate-3d → fal.ai Hunyuan3D
+    ↓
+pipeline.setModel(glbUrl)
+    ↓
+ModelViewer displays GLB
 ```
 
-## Session 2 Validation
+## Session 3 Validation
 
-- [x] `bun dev` starts without errors
 - [x] `bun check` passes TypeScript (0 errors, 0 warnings)
-- [x] Upload tab: drag & drop + file picker works
-- [x] Generate tab: text input ready for FLUX
-- [x] Preview shows with "Generate 3D" + "Clear" buttons
-- [x] Pipeline state transitions correctly
-- [x] Error display with `text-destructive`
+- [x] `bun lint` passes (Prettier + ESLint)
+- [x] "Generate 3D Model" button calls API endpoint
+- [x] Progress UI shows "This typically takes 30-60 seconds"
+- [x] Error handling with `text-destructive`
+- [x] ModelViewer receives GLB URL on completion
 
-## Known Issues (Pre-existing from Session 1)
+## Known Issues
 
 | File                      | Issue                         | Status       |
 | ------------------------- | ----------------------------- | ------------ |
@@ -60,35 +51,36 @@
 | `VRViewer.svelte`         | Store reactive access pattern | Low priority |
 | `ui/button/button.svelte` | shadcn navigation pattern     | Won't fix    |
 
-## Next Steps: Session 3 (3D Generation)
+## Next Steps: Session 4 (Mesh Optimization)
 
 ### Goals
 
-1. Connect "Generate 3D Model" button to Hunyuan3D API
-2. Show generation progress with queue updates
-3. Display generated GLB in ModelViewer
-4. Handle errors gracefully
+1. Add Meshy v5 Remesh integration for mesh optimization
+2. Show optimization options (polygon count, topology)
+3. Compare before/after models
+4. Handle multi-format output (GLB, FBX, OBJ, USDZ)
 
 ### Files to Create/Modify
 
-| Priority | File                                    | Purpose                   |
-| -------- | --------------------------------------- | ------------------------- |
-| 1        | `src/routes/api/generate-3d/+server.ts` | Hunyuan3D API endpoint    |
-| 2        | `src/routes/+page.svelte`               | Wire "Generate 3D" button |
-| 3        | `src/lib/stores/pipeline.svelte.ts`     | Add queue status tracking |
+| Priority | File                                | Purpose                    |
+| -------- | ----------------------------------- | -------------------------- |
+| 1        | `src/routes/api/remesh/+server.ts`  | Meshy v5 API endpoint      |
+| 2        | `src/lib/api/fal-client.ts`         | Add `remeshModel()` func   |
+| 3        | `src/routes/+page.svelte`           | Add "Optimize Mesh" button |
+| 4        | `src/lib/stores/pipeline.svelte.ts` | Add optimization state     |
 
 ### API Flow
 
 ```
-ImagePreview → "Generate 3D" → /api/generate-3d
+ModelViewer (GLB) → "Optimize Mesh" → /api/remesh
     ↓
-fal.subscribe('fal-ai/hunyuan3d-v3/image-to-3d')
+fal.subscribe('fal-ai/meshy/v5/remesh')
     ↓
 onQueueUpdate → pipeline.setProgress()
     ↓
-Complete → pipeline.setModel(glbUrl)
+Complete → pipeline.setOptimizedModel(glbUrl)
     ↓
-ModelViewer displays result
+Compare original vs optimized
 ```
 
 ## Key Decisions
@@ -107,34 +99,35 @@ ModelViewer displays result
 | ------- | ------------------- | ------------ |
 | 0       | Planning & Research | Complete     |
 | 1       | Foundation Setup    | Complete     |
-| 2       | Image Generation    | **Complete** |
-| 3       | 3D Generation       | Next         |
-| 4       | Mesh Optimization   | Pending      |
+| 2       | Image Generation    | Complete     |
+| 3       | 3D Generation       | **Complete** |
+| 4       | Mesh Optimization   | Next         |
 | 5       | Segmentation        | Pending      |
 | 6       | Polish & Deploy     | Pending      |
 
-## Quick Start Session 3
+## Quick Start Session 4
 
 ```bash
 cd /Users/weigend/Documents/GitHub/3D-Pipeline/bun_pipeline
 bun dev
 # Open http://localhost:5173
 
-# Session 3 Tasks:
-# 1. Create /api/generate-3d endpoint
-# 2. Wire "Generate 3D Model" button
-# 3. Show progress during generation
-# 4. Display GLB in ModelViewer
+# Session 4 Tasks:
+# 1. Add remeshModel() to fal-client.ts
+# 2. Create /api/remesh endpoint
+# 3. Add "Optimize Mesh" button after 3D generation
+# 4. Show polygon count + options
 ```
 
 ## Git Log
 
 ```
-TBD     feat: ✨ session 2 image generation
+TBD     feat: ✨ session 3 3D generation
+550e67a feat: ✨ session 2 image generation pipeline
 6147f01 feat: ✨ session 1 foundation setup
 271619a chore: 🎉 init project with session 0 planning
 ```
 
 ---
 
-_Last updated: 2026-01-01 | Session 2 Complete, Ready for Session 3_
+_Last updated: 2026-01-01 | Session 3 Complete, Ready for Session 4_

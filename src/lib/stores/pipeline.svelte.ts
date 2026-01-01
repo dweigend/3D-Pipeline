@@ -6,6 +6,8 @@ export type PipelineStep =
 	| 'optimizing'
 	| 'complete';
 
+export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED' | null;
+
 export interface PipelineState {
 	step: PipelineStep;
 	progress: number;
@@ -13,6 +15,7 @@ export interface PipelineState {
 	sourceImageUrl: string | null;
 	modelUrl: string | null;
 	error: string | null;
+	queueStatus: QueueStatus;
 }
 
 function createPipelineStore() {
@@ -22,7 +25,8 @@ function createPipelineStore() {
 		logs: [],
 		sourceImageUrl: null,
 		modelUrl: null,
-		error: null
+		error: null,
+		queueStatus: null
 	});
 
 	return {
@@ -52,6 +56,10 @@ function createPipelineStore() {
 
 		get error() {
 			return state.error;
+		},
+
+		get queueStatus() {
+			return state.queueStatus;
 		},
 
 		get isProcessing() {
@@ -87,6 +95,14 @@ function createPipelineStore() {
 		setError(error: string) {
 			state.error = error;
 			state.step = 'idle';
+			state.queueStatus = null;
+		},
+
+		setQueueStatus(status: QueueStatus, log?: string) {
+			state.queueStatus = status;
+			if (log) {
+				state.logs = [...state.logs, log];
+			}
 		},
 
 		reset() {
@@ -96,7 +112,8 @@ function createPipelineStore() {
 				logs: [],
 				sourceImageUrl: null,
 				modelUrl: null,
-				error: null
+				error: null,
+				queueStatus: null
 			};
 		}
 	};

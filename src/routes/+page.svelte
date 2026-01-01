@@ -56,10 +56,33 @@
 		}
 	}
 
-	function handleContinueTo3D() {
-		// Session 3 will implement this
+	async function handleContinueTo3D() {
+		if (!pipeline.sourceImageUrl) return;
+
 		pipeline.setStep('generating-3d');
-		pipeline.addLog('Starting 3D generation...');
+		pipeline.setProgress(10, 'Initiating 3D generation...');
+
+		try {
+			const response = await fetch('/api/generate-3d', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					imageUrl: pipeline.sourceImageUrl,
+					lowPoly: false
+				})
+			});
+
+			if (!response.ok) {
+				const errorData = await response.json();
+				throw new Error(errorData.message || '3D generation failed');
+			}
+
+			const data = await response.json();
+			pipeline.setModel(data.modelUrl);
+			pipeline.addLog('3D model generated successfully');
+		} catch (err) {
+			pipeline.setError(err instanceof Error ? err.message : '3D generation failed');
+		}
 	}
 
 	function handleClear() {
@@ -95,6 +118,9 @@
 							{pipeline.step.replace(/-/g, ' ').toUpperCase()}
 						</p>
 						<Progress.Root value={pipeline.progress} class="w-full" />
+						{#if pipeline.step === 'generating-3d'}
+							<p class="text-muted-foreground text-xs">This typically takes 30-60 seconds</p>
+						{/if}
 					</div>
 				{:else if hasSourceImage}
 					<!-- Image Preview State -->
