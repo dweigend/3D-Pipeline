@@ -37,5 +37,20 @@ export default defineConfig(
 				svelteConfig
 			}
 		}
+	},
+	// Threlte components use useGltf which returns a Promise, not a Svelte store
+	// The require-store-reactive-access rule is a false positive here
+	{
+		files: ['**/ModelViewer.svelte', '**/VRViewer.svelte'],
+		rules: {
+			'svelte/require-store-reactive-access': 'off'
+		}
+	},
+	// shadcn-svelte button uses href without resolve() - this is the expected pattern
+	{
+		files: ['**/ui/button/button.svelte'],
+		rules: {
+			'svelte/no-navigation-without-resolve': 'off'
+		}
 	}
 );
