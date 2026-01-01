@@ -18,16 +18,18 @@ bun test:unit    # Run tests in watch mode
 
 AI-powered 3D asset pipeline using fal.ai APIs. Generates 3D models from images/text, optimizes meshes, and displays in WebXR for Meta Quest VR.
 
-**Pipeline**: Image Generation → 3D Generation (Hunyuan3D) → Mesh Optimization → Segmentation → GLB Output
+**Pipeline**: Image Upload/Generation → 3D Generation (Hunyuan3D) → Mesh Optimization (Meshy) → GLB Output → VR Viewer
 
 ## Architecture
 
 ```
-src/lib/api/         → fal.ai client wrappers (server-side FAL_KEY)
-src/lib/components/  → Svelte components (Threlte 3D viewers)
-src/lib/stores/      → State management (.svelte.ts with runes)
-src/routes/api/      → Server routes (protect API keys)
-app.css              → All styling (OKLCH theme, data-attributes)
+src/lib/api/fal-client.ts    → fal.ai SDK wrapper (generateImage, generate3DModel, remeshModel)
+src/lib/components/          → ImageUpload, ImagePreview, PromptInput, ModelViewer, VRViewer
+src/lib/stores/pipeline.svelte.ts → Central state (Svelte 5 runes)
+src/routes/api/              → Server routes (FAL_KEY protected)
+src/routes/+page.svelte      → Main UI (two-column layout)
+src/routes/vr/+page.svelte   → Full-screen VR viewer
+app.css                      → OKLCH theme + custom styles
 ```
 
 **Key Pattern**: Browser → SvelteKit API Routes → fal.ai Cloud (FAL_KEY never exposed to client)
@@ -43,9 +45,24 @@ app.css              → All styling (OKLCH theme, data-attributes)
 
 ## fal.ai Models
 
-| Model            | Use               | Endpoint                          |
-| ---------------- | ----------------- | --------------------------------- |
-| hunyuan3d-v3     | Image → 3D        | `fal-ai/hunyuan3d-v3/image-to-3d` |
-| flux-2-dev       | Text → Image      | `fal-ai/flux-2-dev`               |
-| meshy/v5/remesh  | Mesh optimization | `fal-ai/meshy/v5/remesh`          |
-| sam-3/3d-objects | 3D segmentation   | `fal-ai/sam-3/3d-objects`         |
+| Model           | Use               | Endpoint                          |
+| --------------- | ----------------- | --------------------------------- |
+| flux/dev        | Text → Image      | `fal-ai/flux/dev`                 |
+| hunyuan3d-v3    | Image → 3D        | `fal-ai/hunyuan3d-v3/image-to-3d` |
+| meshy/v5/remesh | Mesh optimization | `fal-ai/meshy/v5/remesh`          |
+
+## API Routes
+
+| Route              | Method | Purpose                      |
+| ------------------ | ------ | ---------------------------- |
+| `/api/generate`    | POST   | Image gen or validate upload |
+| `/api/generate-3d` | POST   | Hunyuan3D image-to-3D        |
+| `/api/remesh`      | POST   | Meshy v5 mesh optimization   |
+| `/api/health`      | GET    | Health check                 |
+
+## Documentation
+
+- `dev/ARCHITECTURE.md` — System architecture, data flow, component hierarchy
+- `dev/PLAN.md` — Project plan, status, fal.ai models
+- `dev/WORKFLOW.md` — Development workflow
+- `dev/CODING_GUIDELINES.md` — Code style guide

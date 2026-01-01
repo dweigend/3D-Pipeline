@@ -11,6 +11,7 @@
 	const gltf = useGltf(modelUrl);
 </script>
 
+<!-- eslint-disable-next-line svelte/require-store-reactive-access -->
 {#await gltf}
 	<!-- Loading placeholder -->
 	<T.Mesh>

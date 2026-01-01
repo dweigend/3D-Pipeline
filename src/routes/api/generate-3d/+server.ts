@@ -15,11 +15,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	try {
-		console.log('Starting 3D generation for:', body.imageUrl);
 		const result = await generate3DModel(body.imageUrl, {
 			lowPoly: body.lowPoly ?? false
 		});
-		console.log('3D generation result:', JSON.stringify(result, null, 2));
 
 		if (!result?.model_glb?.url) {
 			console.error('Invalid result structure:', result);
