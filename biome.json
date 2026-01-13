@@ -25,7 +25,7 @@
 			},
 			"style": {
 				"noNonNullAssertion": "off",
-				"useConst": "error",
+				"useConst": "warn",
 				"useTemplate": "error"
 			},
 			"suspicious": {
@@ -36,6 +36,22 @@
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["src/lib/components/ui/**/*.svelte"],
+			"linter": {
+				"rules": {
+					"style": {
+						"useConst": "off"
+					},
+					"correctness": {
+						"noUnusedImports": "off",
+						"noUnusedVariables": "off"
+					}
+				}
+			}
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "single",

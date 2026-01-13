@@ -1,12 +1,9 @@
 <script lang="ts">
-import type { Tabs as TabsPrimitive } from 'bits-ui';
+import type { TabsTriggerProps } from 'bits-ui';
+import { Tabs as TabsPrimitive } from 'bits-ui';
 import { cn } from '$lib/utils.js';
 
-const {
-	ref = $bindable(null),
-	class: className,
-	...restProps
-}: TabsPrimitive.TriggerProps = $props();
+let { ref = $bindable(null), class: className, ...restProps }: TabsTriggerProps = $props();
 </script>
 
 <TabsPrimitive.Trigger

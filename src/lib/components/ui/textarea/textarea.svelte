@@ -2,7 +2,7 @@
 import type { HTMLTextareaAttributes } from 'svelte/elements';
 import { cn, type WithElementRef, type WithoutChildren } from '$lib/utils.js';
 
-const {
+let {
 	ref = $bindable(null),
 	value = $bindable(),
 	class: className,

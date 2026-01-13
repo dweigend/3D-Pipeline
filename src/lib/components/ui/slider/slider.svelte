@@ -1,14 +1,15 @@
 <script lang="ts">
-import type { Slider as SliderPrimitive } from 'bits-ui';
+import type { SliderRootProps } from 'bits-ui';
+import { Slider as SliderPrimitive } from 'bits-ui';
 import { cn, type WithoutChildrenOrChild } from '$lib/utils.js';
 
-const {
+let {
 	ref = $bindable(null),
 	value = $bindable(),
 	orientation = 'horizontal',
 	class: className,
 	...restProps
-}: WithoutChildrenOrChild<SliderPrimitive.RootProps> = $props();
+}: WithoutChildrenOrChild<SliderRootProps> = $props();
 </script>
 
 <!--

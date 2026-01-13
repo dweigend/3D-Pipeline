@@ -11,7 +11,8 @@ interface Props {
 
 const { onGenerate, disabled = false, class: className }: Props = $props();
 
-const prompt = $state('');
+// biome-ignore lint/style/useConst: $state with bind requires let
+let prompt = $state('');
 let isGenerating = $state(false);
 
 async function handleSubmit(event: Event) {

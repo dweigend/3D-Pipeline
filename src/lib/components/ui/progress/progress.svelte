@@ -1,14 +1,15 @@
 <script lang="ts">
-import type { Progress as ProgressPrimitive } from 'bits-ui';
+import type { ProgressRootProps } from 'bits-ui';
+import { Progress as ProgressPrimitive } from 'bits-ui';
 import { cn, type WithoutChildrenOrChild } from '$lib/utils.js';
 
-const {
+let {
 	ref = $bindable(null),
 	class: className,
 	max = 100,
 	value,
 	...restProps
-}: WithoutChildrenOrChild<ProgressPrimitive.RootProps> = $props();
+}: WithoutChildrenOrChild<ProgressRootProps> = $props();
 </script>
 
 <ProgressPrimitive.Root

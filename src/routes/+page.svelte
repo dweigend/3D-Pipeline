@@ -10,7 +10,8 @@ import * as Slider from '$lib/components/ui/slider';
 import * as Tabs from '$lib/components/ui/tabs';
 import { pipeline } from '$lib/stores/pipeline.svelte';
 
-const activeTab = $state('upload');
+// biome-ignore lint/style/useConst: $state requires let for reassignment
+let activeTab = $state('upload');
 let showOptimizeOptions = $state(false);
 let polycountValue = $state<number[]>([30000]);
 
@@ -225,7 +226,7 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 					/>
 				{:else}
 					<!-- Input State -->
-					<Tabs.Root bind:value={activeTab}>
+					<Tabs.Root value={activeTab} onValueChange={(v) => (activeTab = v)}>
 						<Tabs.List class="grid w-full grid-cols-2">
 							<Tabs.Trigger value="upload">Upload Image</Tabs.Trigger>
 							<Tabs.Trigger value="generate">Generate from Text</Tabs.Trigger>
