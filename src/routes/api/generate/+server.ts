@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { generateImage } from '$lib/api/fal-client';
+import { generateImageGPT } from '$lib/api/fal-client';
 import type { RequestHandler } from './$types';
 
 interface TextToImageRequest {
@@ -38,9 +38,7 @@ export const POST: RequestHandler = async ({ request }) => {
 				throw error(400, 'Prompt is required');
 			}
 
-			const result = await generateImage(body.prompt.trim(), {
-				size: 'square_hd',
-			});
+			const result = await generateImageGPT(body.prompt.trim());
 
 			return json({
 				success: true,

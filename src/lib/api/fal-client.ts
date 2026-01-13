@@ -95,42 +95,60 @@ export async function generate3DModel(
 	return result.data as Hunyuan3DOutput;
 }
 
-// Image generation types
-export interface FluxInput {
+// GPT-Image 1.5 types
+export type GPTImageSize = '1024x1024' | '1536x1024' | '1024x1536';
+export type GPTImageQuality = 'low' | 'medium' | 'high';
+
+export interface GPTImageInput {
 	prompt: string;
-	image_size?:
-		| 'square_hd'
-		| 'square'
-		| 'portrait_4_3'
-		| 'portrait_16_9'
-		| 'landscape_4_3'
-		| 'landscape_16_9';
-	num_inference_steps?: number;
-	guidance_scale?: number;
+	image_size?: GPTImageSize;
+	quality?: GPTImageQuality;
+	background?: 'auto' | 'transparent' | 'opaque';
+	output_format?: 'JPEG' | 'PNG' | 'WebP';
 }
 
-export interface FluxOutput {
-	images: Array<{ url: string; content_type: string }>;
+export interface GPTImageEditInput {
+	prompt: string;
+	image_urls: string[];
+	image_size?: 'auto' | GPTImageSize;
+	quality?: GPTImageQuality;
+	input_fidelity?: 'low' | 'high';
+	output_format?: 'JPEG' | 'PNG' | 'WebP';
 }
+
+export interface GPTImageOutput {
+	images: Array<{
+		url: string;
+		content_type: string;
+		width: number;
+		height: number;
+	}>;
+}
+
+/** Suffix for 3D-optimized white background images */
+const WHITE_BG_SUFFIX = ', isolated object on pure white background, product photography style';
 
 /**
- * Generate image from text prompt using FLUX
+ * Generate image from text prompt using GPT-Image 1.5
+ * Optimized for 3D reconstruction with solid white background
  */
-export async function generateImage(
+export async function generateImageGPT(
 	prompt: string,
 	options: {
-		size?: FluxInput['image_size'];
+		size?: GPTImageSize;
+		quality?: GPTImageQuality;
 		onProgress?: ProgressCallback;
 	} = {}
-): Promise<FluxOutput> {
+): Promise<GPTImageOutput> {
 	ensureFalConfig();
-	const result = await fal.subscribe('fal-ai/flux/dev', {
+	const result = await fal.subscribe('fal-ai/gpt-image-1.5', {
 		input: {
-			prompt,
-			image_size: options.size ?? 'square_hd',
-			num_inference_steps: 28,
-			guidance_scale: 3.5,
-		} satisfies FluxInput,
+			prompt: prompt + WHITE_BG_SUFFIX,
+			image_size: options.size ?? '1024x1024',
+			quality: options.quality ?? 'medium',
+			background: 'opaque',
+			output_format: 'PNG',
+		} satisfies GPTImageInput,
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {
 			if (options.onProgress) {
@@ -140,7 +158,41 @@ export async function generateImage(
 		},
 	});
 
-	return result.data as FluxOutput;
+	return result.data as GPTImageOutput;
+}
+
+/**
+ * Edit an existing image using GPT-Image 1.5 Edit
+ * Maintains white background and original structure
+ */
+export async function editImageGPT(
+	prompt: string,
+	imageUrl: string,
+	options: {
+		quality?: GPTImageQuality;
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<GPTImageOutput> {
+	ensureFalConfig();
+	const result = await fal.subscribe('fal-ai/gpt-image-1.5/edit', {
+		input: {
+			prompt: `${prompt}, maintain white background`,
+			image_urls: [imageUrl],
+			image_size: '1024x1024',
+			quality: options.quality ?? 'medium',
+			input_fidelity: 'high',
+			output_format: 'PNG',
+		} satisfies GPTImageEditInput,
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (options.onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				options.onProgress(update.status as QueueStatus, logs);
+			}
+		},
+	});
+
+	return result.data as GPTImageOutput;
 }
 
 /**
