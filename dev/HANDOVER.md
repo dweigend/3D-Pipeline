@@ -1,95 +1,95 @@
 # Session Handover
 
-## Next Session: Phase 3 v3 - Multi-View Refactor
+## Last Session: Phase 3 v3 - Multi-View Implemented
 
-**Focus:** Verbesserte Multi-View Generation mit Qwen, Nano Banana Pro Fallback, T-Pose, 6 Views
-
----
-
-## Last Session Summary
-
-- ✅ Phase 3 v1 implementiert (Flux LoRA Multiple Angles)
-- ❌ Problem: Inkonsistente Details (Brille fehlt), grüner Hintergrund
-- ✅ Recherche durchgeführt (User Reviews, optimale Winkel, T-Pose)
-- ✅ Plan v3 erstellt mit Verbesserungen
+**Status:** ✅ Code Complete, User Testing
 
 ---
 
-## Erkannte Probleme
+## What Was Done
 
-1. **Grüner Hintergrund** - Flux LoRA hat keine Background-Kontrolle
-2. **Inkonsistente Details** - Brille fehlt, Proportionen variieren
-3. **Nur 4 Views** - 6 Views mit 45° Winkeln sind besser für 3D
-4. **Keine T-Pose** - Characters ohne T-Pose schwerer zu rekonstruieren
+### Multi-View v3 Implementation
+
+1. **fal-client.ts** erweitert:
+   - `generateViewQwen()` - Qwen Multiple Angles Model
+   - `generateViewNanoBanana()` - Nano Banana Pro Fallback
+   - `generateMultiViewsV3()` - 3 Views parallel (back, left, right)
+   - `regenerateView()` - einzelnen View neu generieren
+   - `generate3DModel()` - Multi-View Input Support (back/left/right_image_url)
+   - Types: `MultiViewModel`, `GeneratedViewId`, `VIEW_ANGLES_V3`
+
+2. **API Routes** aktualisiert:
+   - `/api/multi-view` → Qwen statt Flux, model Parameter
+   - `/api/generate-3d` → multiViewUrls Parameter
+   - `/api/regenerate-view` → NEU: einzelnen View regenerieren
+
+3. **Pipeline Store** erweitert:
+   - `selectedModel` State (qwen | nano-banana)
+   - `updateView()` Methode
+   - `regenerating-view` Step
+
+4. **MultiViewPreview.svelte** neu:
+   - 2x2 Grid (Front original, Back/Left/Right generiert)
+   - Regenerate-Dropdown pro View (Qwen / Nano Banana)
+   - Loading-Overlay während Regeneration
 
 ---
 
-## Nächste Tasks
+## Pipeline Flow (v3)
 
-### 1. fal-client.ts erweitern
-
-```typescript
-// NEU
-removeBackground(imageUrl)      // BiRefNet
-analyzeImage(imageUrl, prompt)  // LLaVA-Next
-regenerateView(imageUrl, desc, view, model)
-generateViewNanoBanana(imageUrl, prompt)
-
-// UPDATE
-generateMultiViews() → Qwen statt Flux, 6 Views
 ```
-
-### 2. Neue API Routes
-
-- `/api/remove-background` - BiRefNet
-- `/api/analyze-image` - LLaVA-Next
-- `/api/regenerate-view` - Einzelner View mit Model-Wahl
-
-### 3. UI Updates
-
-- 6-View Grid (2x3)
-- Regenerate-Dropdown pro View: Qwen / Nano Banana Pro
-- T-Pose Option bei Bild-Generation
-
----
-
-## Optimierte View-Winkel
-
-```typescript
-const OPTIMAL_VIEWS = [
-  { name: 'front', azimuth: 0, elevation: 15 },
-  { name: 'front-right', azimuth: 45, elevation: 15 },
-  { name: 'right', azimuth: 90, elevation: 15 },
-  { name: 'back', azimuth: 180, elevation: 15 },
-  { name: 'left', azimuth: 270, elevation: 15 },
-  { name: 'front-left', azimuth: 315, elevation: 15 },
-];
+Original Image (Front, weißer BG)
+    ↓
+Qwen/Nano (3x parallel) → Back, Left, Right
+    ↓
+Hunyuan3D-v3 (input_image_url + back/left/right_image_url)
+    ↓
+3D Model
 ```
 
 ---
 
-## Models
+## Key Files Modified
 
-| Model | Endpoint | Rolle |
-|-------|----------|-------|
-| Qwen Multiple Angles | `fal-ai/qwen-image-edit-2511-multiple-angles` | Default Multi-View |
-| Nano Banana Pro Edit | `fal-ai/nano-banana-pro/edit` | Fallback Multi-View |
-| LLaVA-Next | `fal-ai/llava-next` | Bildanalyse |
-| BiRefNet | `fal-ai/birefnet` | Background Removal |
-
----
-
-## Pipeline Flow
-
-```
-Original → BiRefNet → LLaVA → Qwen/Nano (6x) → BiRefNet (6x) → Output
-```
+| File | Changes |
+|------|---------|
+| `src/lib/api/fal-client.ts` | +4 Funktionen, +2 Types, Multi-View Support |
+| `src/lib/stores/pipeline.svelte.ts` | +selectedModel, +updateView, +regenerating-view |
+| `src/lib/components/MultiViewPreview.svelte` | Regenerate UI |
+| `src/routes/api/multi-view/+server.ts` | Qwen Model |
+| `src/routes/api/generate-3d/+server.ts` | Multi-View Input |
+| `src/routes/api/regenerate-view/+server.ts` | NEU |
+| `src/routes/+page.svelte` | handleRegenerateView, multiViewUrls → 3D |
 
 ---
 
-## Detaillierter Plan
+## Next Session Tasks
 
-Siehe: `~/.claude/plans/encapsulated-churning-axolotl.md`
+1. **Testing** - Verify Qwen + Nano Banana Pro work correctly
+2. **Phase 2 completion** - ImageEditor.svelte + Edit State (Backlog)
+3. **Bug fixes** - Falls Testing Issues zeigt
+
+---
+
+## Models (v3)
+
+| Model | Endpoint | Role |
+|-------|----------|------|
+| Qwen Multiple Angles | `fal-ai/qwen-image-edit-2511-multiple-angles` | Default |
+| Nano Banana Pro Edit | `fal-ai/nano-banana-pro/edit` | Fallback |
+| Hunyuan3D-v3 | `fal-ai/hunyuan3d-v3/image-to-3d` | 3D (with multi-view) |
+
+---
+
+## Costs per Asset (v3)
+
+| Step | Cost |
+|------|------|
+| Image Generation (GPT-Image) | ~$0.03 |
+| Multi-View (3x Qwen) | ~$0.10 |
+| 3D Generation (Hunyuan3D) | ~$0.82 |
+| Remeshing (Meshy v5) | ~$0.20 |
+| **Total** | **~$1.15** |
 
 ---
 

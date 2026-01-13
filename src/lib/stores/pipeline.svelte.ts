@@ -3,6 +3,7 @@ export type PipelineStep =
 	| 'uploading'
 	| 'generating-image'
 	| 'generating-views'
+	| 'regenerating-view'
 	| 'generating-3d'
 	| 'optimizing'
 	| 'complete';
@@ -13,6 +14,9 @@ export interface MultiViewUrls {
 	back: string;
 	left: string;
 }
+
+export type MultiViewModel = 'qwen' | 'nano-banana';
+export type ViewId = 'front' | 'back' | 'left' | 'right';
 
 export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED' | null;
 
@@ -34,6 +38,7 @@ export interface PipelineState {
 	optimizationOptions: OptimizationOptions;
 	error: string | null;
 	queueStatus: QueueStatus;
+	selectedModel: MultiViewModel;
 }
 
 function createPipelineStore() {
@@ -48,6 +53,7 @@ function createPipelineStore() {
 		optimizationOptions: { polycount: 30000, topology: 'triangle' },
 		error: null,
 		queueStatus: null,
+		selectedModel: 'qwen',
 	});
 
 	return {
@@ -103,6 +109,10 @@ function createPipelineStore() {
 			return state.step !== 'idle' && state.step !== 'complete';
 		},
 
+		get selectedModel() {
+			return state.selectedModel;
+		},
+
 		setStep(step: PipelineStep) {
 			state.step = step;
 			state.error = null;
@@ -129,6 +139,15 @@ function createPipelineStore() {
 
 		clearMultiViews() {
 			state.multiViewUrls = null;
+		},
+
+		updateView(viewId: ViewId, url: string) {
+			if (!state.multiViewUrls) return;
+			state.multiViewUrls = { ...state.multiViewUrls, [viewId]: url };
+		},
+
+		setSelectedModel(model: MultiViewModel) {
+			state.selectedModel = model;
 		},
 
 		setModel(url: string) {
@@ -172,6 +191,7 @@ function createPipelineStore() {
 				optimizationOptions: { polycount: 30000, topology: 'triangle' },
 				error: null,
 				queueStatus: null,
+				selectedModel: 'qwen',
 			};
 		},
 	};

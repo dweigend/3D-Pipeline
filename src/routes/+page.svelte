@@ -9,12 +9,16 @@ import * as Card from '$lib/components/ui/card';
 import * as Progress from '$lib/components/ui/progress';
 import * as Slider from '$lib/components/ui/slider';
 import * as Tabs from '$lib/components/ui/tabs';
-import { pipeline } from '$lib/stores/pipeline.svelte';
+import { type MultiViewModel, pipeline, type ViewId } from '$lib/stores/pipeline.svelte';
 
 // biome-ignore lint/style/useConst: $state requires let for reassignment
 let activeTab = $state('upload');
+// biome-ignore lint/style/useConst: $state requires let for reassignment
 let showOptimizeOptions = $state(false);
+// biome-ignore lint/style/useConst: $state requires let for reassignment
 let polycountValue = $state<number[]>([30000]);
+// biome-ignore lint/style/useConst: $state requires let for reassignment
+let regeneratingViewId = $state<ViewId | null>(null);
 
 type GenerateRequest = { type: 'upload'; imageData: string } | { type: 'text'; prompt: string };
 
@@ -66,13 +70,16 @@ async function handleGenerateViews() {
 	if (!pipeline.sourceImageUrl) return;
 
 	pipeline.setStep('generating-views');
-	pipeline.setProgress(10, 'Generating 4 views...');
+	pipeline.setProgress(10, 'Generating views with Qwen...');
 
 	try {
 		const response = await fetch('/api/multi-view', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ imageUrl: pipeline.sourceImageUrl }),
+			body: JSON.stringify({
+				imageUrl: pipeline.sourceImageUrl,
+				model: pipeline.selectedModel,
+			}),
 		});
 
 		if (!response.ok) {
@@ -89,11 +96,45 @@ async function handleGenerateViews() {
 	}
 }
 
+async function handleRegenerateView(viewId: ViewId, model: MultiViewModel) {
+	if (!pipeline.sourceImageUrl || viewId === 'front') return;
+
+	regeneratingViewId = viewId;
+	pipeline.setStep('regenerating-view');
+	pipeline.addLog(`Regenerating ${viewId} view with ${model}...`);
+
+	try {
+		const response = await fetch('/api/regenerate-view', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				sourceImageUrl: pipeline.sourceImageUrl,
+				viewId,
+				model,
+			}),
+		});
+
+		if (!response.ok) {
+			const errorData = await response.json();
+			throw new Error(errorData.message || 'Regeneration failed');
+		}
+
+		const data = await response.json();
+		pipeline.updateView(viewId, data.viewUrl);
+		pipeline.addLog(`${viewId} view regenerated with ${model}`);
+		pipeline.setStep('idle');
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : 'Regeneration failed');
+	} finally {
+		regeneratingViewId = null;
+	}
+}
+
 async function handleContinueTo3D() {
 	if (!pipeline.sourceImageUrl) return;
 
 	pipeline.setStep('generating-3d');
-	pipeline.setProgress(10, 'Initiating 3D generation...');
+	pipeline.setProgress(10, 'Initiating 3D generation with multi-view...');
 
 	try {
 		const response = await fetch('/api/generate-3d', {
@@ -102,6 +143,7 @@ async function handleContinueTo3D() {
 			body: JSON.stringify({
 				imageUrl: pipeline.sourceImageUrl,
 				lowPoly: false,
+				multiViewUrls: pipeline.multiViewUrls,
 			}),
 		});
 
@@ -112,7 +154,7 @@ async function handleContinueTo3D() {
 
 		const data = await response.json();
 		pipeline.setModel(data.modelUrl);
-		pipeline.addLog('3D model generated successfully');
+		pipeline.addLog('3D model generated with multi-view input');
 	} catch (err) {
 		pipeline.setError(err instanceof Error ? err.message : '3D generation failed');
 	}
@@ -253,7 +295,9 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 						views={pipeline.multiViewUrls!}
 						onGenerate3D={handleContinueTo3D}
 						onClear={handleClear}
+						onRegenerateView={handleRegenerateView}
 						{isProcessing}
+						{regeneratingViewId}
 					/>
 				{:else if hasSourceImage && !hasMultiViews}
 					<!-- Image Preview State -->

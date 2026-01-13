@@ -63,26 +63,44 @@ interface QueueUpdate {
 	logs?: Array<{ message: string }>;
 }
 
+/** Extended input for Hunyuan3D with multi-view support */
+export interface Hunyuan3DInputV3 extends Hunyuan3DInput {
+	back_image_url?: string;
+	left_image_url?: string;
+	right_image_url?: string;
+}
+
 /**
  * Generate 3D model from image using Hunyuan3D v3
- * @param imageUrl - URL of the source image
- * @param options - Generation options
+ * @param imageUrl - URL of the source image (front view)
+ * @param options - Generation options including optional multi-view URLs
  * @returns Generated mesh and textures
  */
 export async function generate3DModel(
 	imageUrl: string,
 	options: {
 		lowPoly?: boolean;
+		multiViewUrls?: MultiViewUrls;
 		onProgress?: ProgressCallback;
 	} = {}
 ): Promise<Hunyuan3DOutput> {
 	ensureFalConfig();
+
+	const input: Hunyuan3DInputV3 = {
+		input_image_url: imageUrl,
+		generate_type: options.lowPoly ? 'LowPoly' : 'Normal',
+		enable_pbr: true,
+	};
+
+	// Add multi-view images if provided
+	if (options.multiViewUrls) {
+		input.back_image_url = options.multiViewUrls.back;
+		input.left_image_url = options.multiViewUrls.left;
+		input.right_image_url = options.multiViewUrls.right;
+	}
+
 	const result = await fal.subscribe('fal-ai/hunyuan3d-v3/image-to-3d', {
-		input: {
-			input_image_url: imageUrl,
-			generate_type: options.lowPoly ? 'LowPoly' : 'Normal',
-			enable_pbr: true,
-		} satisfies Hunyuan3DInput,
+		input,
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {
 			if (options.onProgress) {
@@ -226,7 +244,18 @@ export interface MultiViewUrls {
 	left: string;
 }
 
-/** Rotation angles for 4-view generation */
+// Multi-View v3 Types
+export type MultiViewModel = 'qwen' | 'nano-banana';
+export type GeneratedViewId = 'back' | 'left' | 'right';
+
+/** View angles for Hunyuan3D-compatible multi-view (only 3 generated, front is original) */
+const VIEW_ANGLES_V3 = {
+	back: { azimuth: 180, elevation: 0 },
+	left: { azimuth: 270, elevation: 0 },
+	right: { azimuth: 90, elevation: 0 },
+} as const;
+
+/** Rotation angles for 4-view generation (v1 - Flux LoRA) */
 const VIEW_ANGLES = {
 	front: 0,
 	right: 90,
@@ -270,6 +299,7 @@ async function generateRotatedView(
 /**
  * Generate 4 views (front, right, back, left) from a single image
  * Uses Flux 2 LoRA Multiple Angles for parametric rotation
+ * @deprecated Use generateMultiViewsV3 instead
  */
 export async function generateMultiViews(
 	imageUrl: string,
@@ -285,6 +315,120 @@ export async function generateMultiViews(
 	]);
 
 	return { front, right, back, left };
+}
+
+// ============================================================================
+// Multi-View v3 Functions (Qwen + Nano Banana)
+// ============================================================================
+
+/**
+ * Generate a single view using Qwen Multiple Angles
+ */
+async function generateViewQwen(
+	imageUrl: string,
+	azimuth: number,
+	elevation: number,
+	onProgress?: ProgressCallback
+): Promise<string> {
+	ensureFalConfig();
+	const result = await fal.subscribe('fal-ai/qwen-image-edit-2511-multiple-angles', {
+		input: {
+			image_urls: [imageUrl],
+			horizontal_angle: azimuth,
+			vertical_angle: elevation,
+			zoom: 5,
+			lora_scale: 1,
+			guidance_scale: 4.5,
+			num_inference_steps: 28,
+			output_format: 'png',
+		},
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				onProgress(update.status as QueueStatus, logs);
+			}
+		},
+	});
+
+	const data = result.data as MultiViewOutput;
+	return data.images[0].url;
+}
+
+/**
+ * Generate a single view using Nano Banana Pro Edit
+ */
+async function generateViewNanoBanana(
+	imageUrl: string,
+	viewId: GeneratedViewId,
+	onProgress?: ProgressCallback
+): Promise<string> {
+	ensureFalConfig();
+	const viewPrompts: Record<GeneratedViewId, string> = {
+		back: 'same subject from behind, back view, consistent lighting and style',
+		left: 'same subject from the left side, left profile view, consistent lighting and style',
+		right: 'same subject from the right side, right profile view, consistent lighting and style',
+	};
+
+	const result = await fal.subscribe('fal-ai/nano-banana-pro/edit', {
+		input: {
+			prompt: viewPrompts[viewId],
+			image_urls: [imageUrl],
+		},
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				onProgress(update.status as QueueStatus, logs);
+			}
+		},
+	});
+
+	const data = result.data as { images: Array<{ url: string }> };
+	return data.images[0].url;
+}
+
+/**
+ * Generate 3 views (back, left, right) from a single image using Qwen or Nano Banana
+ * Front view is the original image
+ */
+export async function generateMultiViewsV3(
+	imageUrl: string,
+	options: {
+		model?: MultiViewModel;
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<MultiViewUrls> {
+	const model = options.model ?? 'qwen';
+	const viewIds: GeneratedViewId[] = ['back', 'left', 'right'];
+
+	const generateView = async (viewId: GeneratedViewId): Promise<string> => {
+		if (model === 'qwen') {
+			const angle = VIEW_ANGLES_V3[viewId];
+			return generateViewQwen(imageUrl, angle.azimuth, angle.elevation, options.onProgress);
+		}
+		return generateViewNanoBanana(imageUrl, viewId, options.onProgress);
+	};
+
+	const [back, left, right] = await Promise.all(viewIds.map(generateView));
+
+	return { front: imageUrl, back, left, right };
+}
+
+/**
+ * Regenerate a single view with specified model
+ */
+export async function regenerateView(
+	sourceImageUrl: string,
+	viewId: GeneratedViewId,
+	model: MultiViewModel,
+	onProgress?: ProgressCallback
+): Promise<string> {
+	if (model === 'qwen') {
+		const angle = VIEW_ANGLES_V3[viewId];
+		return generateViewQwen(sourceImageUrl, angle.azimuth, angle.elevation, onProgress);
+	}
+	return generateViewNanoBanana(sourceImageUrl, viewId, onProgress);
 }
 
 /**

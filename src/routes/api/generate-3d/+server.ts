@@ -1,10 +1,11 @@
 import { error, json } from '@sveltejs/kit';
-import { generate3DModel } from '$lib/api/fal-client';
+import { generate3DModel, type MultiViewUrls } from '$lib/api/fal-client';
 import type { RequestHandler } from './$types';
 
 interface Generate3DRequest {
 	imageUrl: string;
 	lowPoly?: boolean;
+	multiViewUrls?: MultiViewUrls;
 }
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -17,6 +18,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	try {
 		const result = await generate3DModel(body.imageUrl, {
 			lowPoly: body.lowPoly ?? false,
+			multiViewUrls: body.multiViewUrls,
 		});
 
 		if (!result?.model_glb?.url) {
