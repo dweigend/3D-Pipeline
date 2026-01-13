@@ -1,42 +1,37 @@
 # Session Handover
 
-## Last Session: UI Improvements - ActivityLog + WorkflowProgress
+## Last Session: Phase 4 - 3D Segmentation
 
-**Status:** ✅ Implementiert, User Testing
+**Status:** ✅ Implemented
 
 ---
 
 ## What Was Done
 
-### 3D-Generierung Bug
-- **Analysiert und getestet** - Kein Code-Bug gefunden
-- Browser-Test erfolgreich: fal.ai `hunyuan3d-v3/image-to-3d` - 252s - 200 ✅
-- Früheres Problem war temporärer fal.ai Ausfall
+### Phase 4: 3D Segmentation (Hunyuan-Part)
 
-### UI-Verbesserungen
+1. **fal-client.ts** extended:
+   - `SegmentMesh`, `HunyuanPartInput`, `HunyuanPartOutput` interfaces
+   - `SegmentedPart`, `SegmentationResult` types
+   - `segmentModel()` function calling `fal-ai/hunyuan-part`
 
-1. **Store erweitert** (`src/lib/stores/pipeline.svelte.ts`):
-   - `LogEntry` Interface mit `message`, `type`, `timestamp`
-   - `LogType`: 'info' | 'success' | 'error' | 'warning'
-   - `addLog()` mit optionalem Type-Parameter
+2. **API Route** `/api/segment/+server.ts`:
+   - POST endpoint accepting `modelUrl`
+   - Returns 3 segmentation options with IoU scores
 
-2. **WorkflowProgress.svelte** (NEU):
-   - Horizontale Step-Leiste: Image → Views → 3D → Optimize
-   - Status: pending | active | completed
-   - Checkmark-Icons für abgeschlossene Steps (lucide-svelte)
+3. **Store** `pipeline.svelte.ts`:
+   - Added `'segmenting'` to PipelineStep
+   - Added `SegmentedPart` interface
+   - Added `segmentedParts`, `selectedPartIndex` state
+   - Added `setSegmentedParts()`, `selectPart()`, `clearSegmentedParts()`
 
-3. **ActivityLog.svelte** (NEU):
-   - Collapsible Log-Container
-   - Timestamps pro Eintrag
-   - Farbige Icons nach Log-Type
-   - Auto-scroll zu neuesten Einträgen
+4. **UI Components**:
+   - `SegmentViewer.svelte`: Shows 3 options with IoU badges, "Best" indicator
+   - `WorkflowProgress.svelte`: Added "Parts" step (now 5-step workflow)
+   - `+page.svelte`: Full integration with segment button and viewer
 
-4. **+page.svelte Integration**:
-   - WorkflowProgress unter Header
-   - ActivityLog ersetzt altes inline Log
-
-### Dependencies
-- `lucide-svelte` hinzugefügt für Icons
+### Previous Session: UI Improvements
+- ActivityLog + WorkflowProgress components (committed separately)
 
 ---
 
@@ -44,28 +39,39 @@
 
 | File | Changes |
 |------|---------|
-| `src/lib/stores/pipeline.svelte.ts` | LogEntry type, addLog() erweitert |
-| `src/lib/components/WorkflowProgress.svelte` | NEU |
-| `src/lib/components/ActivityLog.svelte` | NEU |
-| `src/routes/+page.svelte` | Komponenten integriert |
-| `package.json` | +lucide-svelte |
+| `src/lib/api/fal-client.ts` | +segmentModel(), types |
+| `src/routes/api/segment/+server.ts` | NEW |
+| `src/lib/stores/pipeline.svelte.ts` | +segmentation state |
+| `src/lib/components/SegmentViewer.svelte` | NEW |
+| `src/lib/components/WorkflowProgress.svelte` | +Parts step |
+| `src/routes/+page.svelte` | Integration |
 
 ---
 
 ## Verification Status
 
-- ✅ `bun format` - Clean
-- ✅ `bun check` - 0 Errors, 4 Warnings (bestehender Code)
-- ✅ Browser-Test - Komponenten sichtbar
-- 🔄 User Testing - David testet selbst
+- ✅ `bun check` - 0 Errors (4 existing warnings)
+- ✅ Browser Test - UI loads, 5-step workflow visible
+- ✅ Git - Committed as Phase 4
 
 ---
 
 ## Next Session Tasks
 
-1. **User Feedback** - Falls UI-Anpassungen nötig
-2. **Phase 2 completion** - ImageEditor.svelte + Edit State (Backlog)
-3. **Phase 6** - Weiteres UI Overhaul falls gewünscht
+1. **Phase 5: Asset Database** - Persist assets locally
+2. **Phase 6: UI Overhaul** - Clean 6-step workflow UI (if needed)
+3. **Backlog**: Fix lint warnings, shadcn-svelte TS errors
+
+---
+
+## Git Log
+
+```
+96f6626 feat: ✨ Phase 4 - 3D Model Segmentation with Hunyuan-Part
+1d66cee checkpoint: 📍 before segmentation
+0cd2b3c feat: ✨ ActivityLog + WorkflowProgress UI components
+5fb6aed feat: ✨ Multi-View v3 with Qwen + Nano Banana Pro
+```
 
 ---
 

@@ -70,17 +70,18 @@
 
 ---
 
-### Phase 4: 3D v2 + Segmentation
+### Phase 4: 3D Segmentation ✅
 
-**Goal:** Multi-view 3D + part segmentation
+**Goal:** Part segmentation for 3D models
 
-- [ ] `/api/generate-3d`: Multi-view input support
-- [ ] `fal-client.ts`: `segmentModel()` function
-- [ ] `/api/segment`: Segmentation endpoint
-- [ ] `SegmentViewer.svelte`: Part visualization
-- [ ] `pipeline.svelte.ts`: `segmentedParts` state
+- [x] `/api/generate-3d`: Multi-view input support (done in Phase 3)
+- [x] `fal-client.ts`: `segmentModel()` function (Hunyuan-Part API)
+- [x] `/api/segment`: Segmentation endpoint
+- [x] `SegmentViewer.svelte`: Part visualization with IoU scores
+- [x] `pipeline.svelte.ts`: `segmentedParts` state
+- [x] `WorkflowProgress.svelte`: "Parts" step added (5-step workflow)
 
-**Exit Criteria:** Better 3D from multi-view, parts segmented
+**Exit Criteria:** ✅ 3D models can be segmented into parts
 
 ---
 
