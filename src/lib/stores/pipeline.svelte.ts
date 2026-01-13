@@ -20,6 +20,14 @@ export type ViewId = 'front' | 'back' | 'left' | 'right';
 
 export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED' | null;
 
+export type LogType = 'info' | 'success' | 'error' | 'warning';
+
+export interface LogEntry {
+	message: string;
+	type: LogType;
+	timestamp: Date;
+}
+
 export type RemeshTopology = 'triangle' | 'quad';
 
 export interface OptimizationOptions {
@@ -30,7 +38,7 @@ export interface OptimizationOptions {
 export interface PipelineState {
 	step: PipelineStep;
 	progress: number;
-	logs: string[];
+	logs: LogEntry[];
 	sourceImageUrl: string | null;
 	multiViewUrls: MultiViewUrls | null;
 	modelUrl: string | null;
@@ -118,15 +126,15 @@ function createPipelineStore() {
 			state.error = null;
 		},
 
-		setProgress(progress: number, log?: string) {
+		setProgress(progress: number, log?: string, type: LogType = 'info') {
 			state.progress = Math.min(100, Math.max(0, progress));
 			if (log) {
-				state.logs = [...state.logs, log];
+				state.logs = [...state.logs, { message: log, type, timestamp: new Date() }];
 			}
 		},
 
-		addLog(log: string) {
-			state.logs = [...state.logs, log];
+		addLog(message: string, type: LogType = 'info') {
+			state.logs = [...state.logs, { message, type, timestamp: new Date() }];
 		},
 
 		setSourceImage(url: string) {
@@ -165,7 +173,7 @@ function createPipelineStore() {
 		setQueueStatus(status: QueueStatus, log?: string) {
 			state.queueStatus = status;
 			if (log) {
-				state.logs = [...state.logs, log];
+				state.logs = [...state.logs, { message: log, type: 'info', timestamp: new Date() }];
 			}
 		},
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+import ActivityLog from '$lib/components/ActivityLog.svelte';
 import ImagePreview from '$lib/components/ImagePreview.svelte';
 import ImageUpload from '$lib/components/ImageUpload.svelte';
 import ModelViewer from '$lib/components/ModelViewer.svelte';
@@ -9,6 +10,7 @@ import * as Card from '$lib/components/ui/card';
 import * as Progress from '$lib/components/ui/progress';
 import * as Slider from '$lib/components/ui/slider';
 import * as Tabs from '$lib/components/ui/tabs';
+import WorkflowProgress from '$lib/components/WorkflowProgress.svelte';
 import { type MultiViewModel, pipeline, type ViewId } from '$lib/stores/pipeline.svelte';
 
 // biome-ignore lint/style/useConst: $state requires let for reassignment
@@ -210,10 +212,12 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 </svelte:head>
 
 <main class="container mx-auto p-4">
-	<header class="mb-8">
+	<header class="mb-4">
 		<h1 class="text-3xl font-bold">3D Pipeline</h1>
 		<p class="text-muted-foreground">Generate 3D models from images using AI</p>
 	</header>
+
+	<WorkflowProgress />
 
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 		<!-- Control Panel -->
@@ -330,13 +334,7 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 					<p class="text-destructive text-sm">{pipeline.error}</p>
 				{/if}
 
-				{#if pipeline.logs.length > 0}
-					<div class="bg-muted mt-4 max-h-32 overflow-y-auto rounded-md p-3">
-						{#each pipeline.logs as log, i (i)}
-							<p class="text-muted-foreground font-mono text-xs">{log}</p>
-						{/each}
-					</div>
-				{/if}
+				<ActivityLog />
 			</Card.Content>
 		</Card.Root>
 

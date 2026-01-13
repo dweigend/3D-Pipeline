@@ -1,51 +1,42 @@
 # Session Handover
 
-## Last Session: Phase 3 v3 - Multi-View Implemented
+## Last Session: UI Improvements - ActivityLog + WorkflowProgress
 
-**Status:** ✅ Code Complete, User Testing
+**Status:** ✅ Implementiert, User Testing
 
 ---
 
 ## What Was Done
 
-### Multi-View v3 Implementation
+### 3D-Generierung Bug
+- **Analysiert und getestet** - Kein Code-Bug gefunden
+- Browser-Test erfolgreich: fal.ai `hunyuan3d-v3/image-to-3d` - 252s - 200 ✅
+- Früheres Problem war temporärer fal.ai Ausfall
 
-1. **fal-client.ts** erweitert:
-   - `generateViewQwen()` - Qwen Multiple Angles Model
-   - `generateViewNanoBanana()` - Nano Banana Pro Fallback
-   - `generateMultiViewsV3()` - 3 Views parallel (back, left, right)
-   - `regenerateView()` - einzelnen View neu generieren
-   - `generate3DModel()` - Multi-View Input Support (back/left/right_image_url)
-   - Types: `MultiViewModel`, `GeneratedViewId`, `VIEW_ANGLES_V3`
+### UI-Verbesserungen
 
-2. **API Routes** aktualisiert:
-   - `/api/multi-view` → Qwen statt Flux, model Parameter
-   - `/api/generate-3d` → multiViewUrls Parameter
-   - `/api/regenerate-view` → NEU: einzelnen View regenerieren
+1. **Store erweitert** (`src/lib/stores/pipeline.svelte.ts`):
+   - `LogEntry` Interface mit `message`, `type`, `timestamp`
+   - `LogType`: 'info' | 'success' | 'error' | 'warning'
+   - `addLog()` mit optionalem Type-Parameter
 
-3. **Pipeline Store** erweitert:
-   - `selectedModel` State (qwen | nano-banana)
-   - `updateView()` Methode
-   - `regenerating-view` Step
+2. **WorkflowProgress.svelte** (NEU):
+   - Horizontale Step-Leiste: Image → Views → 3D → Optimize
+   - Status: pending | active | completed
+   - Checkmark-Icons für abgeschlossene Steps (lucide-svelte)
 
-4. **MultiViewPreview.svelte** neu:
-   - 2x2 Grid (Front original, Back/Left/Right generiert)
-   - Regenerate-Dropdown pro View (Qwen / Nano Banana)
-   - Loading-Overlay während Regeneration
+3. **ActivityLog.svelte** (NEU):
+   - Collapsible Log-Container
+   - Timestamps pro Eintrag
+   - Farbige Icons nach Log-Type
+   - Auto-scroll zu neuesten Einträgen
 
----
+4. **+page.svelte Integration**:
+   - WorkflowProgress unter Header
+   - ActivityLog ersetzt altes inline Log
 
-## Pipeline Flow (v3)
-
-```
-Original Image (Front, weißer BG)
-    ↓
-Qwen/Nano (3x parallel) → Back, Left, Right
-    ↓
-Hunyuan3D-v3 (input_image_url + back/left/right_image_url)
-    ↓
-3D Model
-```
+### Dependencies
+- `lucide-svelte` hinzugefügt für Icons
 
 ---
 
@@ -53,43 +44,28 @@ Hunyuan3D-v3 (input_image_url + back/left/right_image_url)
 
 | File | Changes |
 |------|---------|
-| `src/lib/api/fal-client.ts` | +4 Funktionen, +2 Types, Multi-View Support |
-| `src/lib/stores/pipeline.svelte.ts` | +selectedModel, +updateView, +regenerating-view |
-| `src/lib/components/MultiViewPreview.svelte` | Regenerate UI |
-| `src/routes/api/multi-view/+server.ts` | Qwen Model |
-| `src/routes/api/generate-3d/+server.ts` | Multi-View Input |
-| `src/routes/api/regenerate-view/+server.ts` | NEU |
-| `src/routes/+page.svelte` | handleRegenerateView, multiViewUrls → 3D |
+| `src/lib/stores/pipeline.svelte.ts` | LogEntry type, addLog() erweitert |
+| `src/lib/components/WorkflowProgress.svelte` | NEU |
+| `src/lib/components/ActivityLog.svelte` | NEU |
+| `src/routes/+page.svelte` | Komponenten integriert |
+| `package.json` | +lucide-svelte |
+
+---
+
+## Verification Status
+
+- ✅ `bun format` - Clean
+- ✅ `bun check` - 0 Errors, 4 Warnings (bestehender Code)
+- ✅ Browser-Test - Komponenten sichtbar
+- 🔄 User Testing - David testet selbst
 
 ---
 
 ## Next Session Tasks
 
-1. **Testing** - Verify Qwen + Nano Banana Pro work correctly
+1. **User Feedback** - Falls UI-Anpassungen nötig
 2. **Phase 2 completion** - ImageEditor.svelte + Edit State (Backlog)
-3. **Bug fixes** - Falls Testing Issues zeigt
-
----
-
-## Models (v3)
-
-| Model | Endpoint | Role |
-|-------|----------|------|
-| Qwen Multiple Angles | `fal-ai/qwen-image-edit-2511-multiple-angles` | Default |
-| Nano Banana Pro Edit | `fal-ai/nano-banana-pro/edit` | Fallback |
-| Hunyuan3D-v3 | `fal-ai/hunyuan3d-v3/image-to-3d` | 3D (with multi-view) |
-
----
-
-## Costs per Asset (v3)
-
-| Step | Cost |
-|------|------|
-| Image Generation (GPT-Image) | ~$0.03 |
-| Multi-View (3x Qwen) | ~$0.10 |
-| 3D Generation (Hunyuan3D) | ~$0.82 |
-| Remeshing (Meshy v5) | ~$0.20 |
-| **Total** | **~$1.15** |
+3. **Phase 6** - Weiteres UI Overhaul falls gewünscht
 
 ---
 
