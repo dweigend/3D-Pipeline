@@ -10,6 +10,47 @@ function ensureFalConfig() {
 	}
 }
 
+// Types for Hunyuan-Part (3D Segmentation) API
+export interface SegmentMesh {
+	url: string;
+	file_size: number;
+	file_name: string;
+	content_type: string;
+}
+
+export interface HunyuanPartInput {
+	model_file_url: string;
+	point_prompt_x?: number;
+	point_prompt_y?: number;
+	point_prompt_z?: number;
+	point_num?: number;
+	use_normal?: boolean;
+	noise_std?: number;
+	seed?: number;
+}
+
+export interface HunyuanPartOutput {
+	segmented_mesh: SegmentMesh;
+	mask_1_mesh: SegmentMesh;
+	mask_2_mesh: SegmentMesh;
+	mask_3_mesh: SegmentMesh;
+	best_mask_index: number;
+	iou_scores: number[];
+	seed: number;
+}
+
+export interface SegmentedPart {
+	url: string;
+	iouScore: number;
+	index: number;
+}
+
+export interface SegmentationResult {
+	parts: SegmentedPart[];
+	bestIndex: number;
+	seed: number;
+}
+
 // Types for Meshy v5 Remesh API
 export type RemeshTopology = 'triangle' | 'quad';
 
@@ -463,4 +504,48 @@ export async function remeshModel(
 	});
 
 	return result.data as RemeshOutput;
+}
+
+/**
+ * Segment 3D model into parts using Hunyuan-Part
+ * Returns 3 segmentation options with IoU quality scores
+ * @param modelUrl - URL of the 3D model (GLB/OBJ/FBX)
+ * @returns Segmentation result with 3 alternatives and best index
+ */
+export async function segmentModel(
+	modelUrl: string,
+	options: {
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<SegmentationResult> {
+	ensureFalConfig();
+	const result = await fal.subscribe('fal-ai/hunyuan-part', {
+		input: {
+			model_file_url: modelUrl,
+			point_num: 100000,
+			use_normal: true,
+		} satisfies HunyuanPartInput,
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (options.onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				options.onProgress(update.status as QueueStatus, logs);
+			}
+		},
+	});
+
+	const data = result.data as HunyuanPartOutput;
+
+	// Transform to simplified SegmentedPart array
+	const parts: SegmentedPart[] = [
+		{ url: data.mask_1_mesh.url, iouScore: data.iou_scores[0] ?? 0, index: 1 },
+		{ url: data.mask_2_mesh.url, iouScore: data.iou_scores[1] ?? 0, index: 2 },
+		{ url: data.mask_3_mesh.url, iouScore: data.iou_scores[2] ?? 0, index: 3 },
+	];
+
+	return {
+		parts,
+		bestIndex: data.best_mask_index,
+		seed: data.seed,
+	};
 }

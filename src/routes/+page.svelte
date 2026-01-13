@@ -5,6 +5,7 @@ import ImageUpload from '$lib/components/ImageUpload.svelte';
 import ModelViewer from '$lib/components/ModelViewer.svelte';
 import MultiViewPreview from '$lib/components/MultiViewPreview.svelte';
 import PromptInput from '$lib/components/PromptInput.svelte';
+import SegmentViewer from '$lib/components/SegmentViewer.svelte';
 import { Button } from '$lib/components/ui/button';
 import * as Card from '$lib/components/ui/card';
 import * as Progress from '$lib/components/ui/progress';
@@ -199,12 +200,45 @@ async function handleOptimizeMesh() {
 	}
 }
 
+async function handleSegmentModel() {
+	const modelToSegment = pipeline.optimizedModelUrl ?? pipeline.modelUrl;
+	if (!modelToSegment) return;
+
+	pipeline.setStep('segmenting');
+	pipeline.setProgress(10, 'Segmenting 3D model into parts...');
+
+	try {
+		const response = await fetch('/api/segment', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ modelUrl: modelToSegment }),
+		});
+
+		if (!response.ok) {
+			const errorData = await response.json();
+			throw new Error(errorData.message || 'Segmentation failed');
+		}
+
+		const data = await response.json();
+		pipeline.setSegmentedParts(data.parts, data.bestIndex);
+		pipeline.addLog(`Model segmented into ${data.parts.length} parts`);
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : 'Segmentation failed');
+	}
+}
+
 const hasSourceImage = $derived(!!pipeline.sourceImageUrl);
 const hasMultiViews = $derived(pipeline.hasMultiViews);
 const isProcessing = $derived(pipeline.isProcessing);
 const hasModel = $derived(!!pipeline.modelUrl);
 const hasOptimizedModel = $derived(!!pipeline.optimizedModelUrl);
-const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOptimizedModel);
+const hasSegmentedParts = $derived(pipeline.hasSegmentedParts);
+const canOptimize = $derived(
+	hasModel && pipeline.step === 'complete' && !hasOptimizedModel && !hasSegmentedParts
+);
+const canSegment = $derived(
+	(hasModel || hasOptimizedModel) && pipeline.step === 'complete' && !hasSegmentedParts
+);
 </script>
 
 <svelte:head>
@@ -240,6 +274,8 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 							<p class="text-muted-foreground text-xs">This typically takes 30-60 seconds</p>
 						{:else if pipeline.step === 'optimizing'}
 							<p class="text-muted-foreground text-xs">Mesh optimization takes 3-5 minutes</p>
+						{:else if pipeline.step === 'segmenting'}
+							<p class="text-muted-foreground text-xs">Model segmentation takes 30-60 seconds</p>
 						{/if}
 					</div>
 				{:else if canOptimize}
@@ -253,8 +289,9 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 						</div>
 
 						{#if !showOptimizeOptions}
-							<div class="flex gap-2">
+							<div class="flex flex-wrap gap-2">
 								<Button onclick={() => (showOptimizeOptions = true)}>Optimize Mesh</Button>
+								<Button variant="secondary" onclick={handleSegmentModel}>Segment Parts</Button>
 								<Button variant="outline" onclick={handleClear}>Start Over</Button>
 							</div>
 						{:else}
@@ -282,8 +319,19 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 							</div>
 						{/if}
 					</div>
+				{:else if hasSegmentedParts}
+					<!-- Segmentation Complete State -->
+					<div class="space-y-4">
+						<SegmentViewer
+							parts={pipeline.segmentedParts!}
+							bestIndex={pipeline.selectedPartIndex ?? 1}
+							selectedIndex={pipeline.selectedPartIndex}
+							onSelect={(index) => pipeline.selectPart(index)}
+						/>
+						<Button variant="outline" onclick={handleClear}>Start Over</Button>
+					</div>
 				{:else if hasOptimizedModel}
-					<!-- Optimization Complete State -->
+					<!-- Optimization Complete - Can Segment -->
 					<div class="space-y-4">
 						<div class="bg-muted/30 rounded-md p-4">
 							<p class="mb-2 font-medium">Mesh Optimization Complete</p>
@@ -291,7 +339,10 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 								Optimized to {polycountValue[0].toLocaleString()} polygons.
 							</p>
 						</div>
-						<Button variant="outline" onclick={handleClear}>Start Over</Button>
+						<div class="flex gap-2">
+							<Button onclick={handleSegmentModel}>Segment Parts</Button>
+							<Button variant="outline" onclick={handleClear}>Start Over</Button>
+						</div>
 					</div>
 				{:else if hasMultiViews && !hasModel}
 					<!-- Multi-View Preview State -->
@@ -339,7 +390,23 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 		</Card.Root>
 
 		<!-- Preview Panel -->
-		{#if hasOptimizedModel}
+		{#if hasSegmentedParts}
+			<!-- Segmented Part Viewer -->
+			{@const selectedPart = pipeline.segmentedParts?.find((p) => p.index === pipeline.selectedPartIndex)}
+			<Card.Root class="p-6">
+				<Card.Header>
+					<Card.Title>Segmented Part {pipeline.selectedPartIndex}</Card.Title>
+					<Card.Description>
+						{#if selectedPart}
+							IoU Score: {(selectedPart.iouScore * 100).toFixed(1)}%
+						{/if}
+					</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<ModelViewer modelUrl={selectedPart?.url} />
+				</Card.Content>
+			</Card.Root>
+		{:else if hasOptimizedModel}
 			<!-- Comparison View -->
 			<div class="space-y-4">
 				<Card.Root class="p-4">

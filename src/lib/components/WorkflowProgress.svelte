@@ -13,6 +13,7 @@ const WORKFLOW_STEPS: WorkflowStep[] = [
 	{ id: 'views', label: 'Views', steps: ['generating-views', 'regenerating-view'] },
 	{ id: '3d', label: '3D', steps: ['generating-3d'] },
 	{ id: 'optimize', label: 'Optimize', steps: ['optimizing'] },
+	{ id: 'parts', label: 'Parts', steps: ['segmenting'] },
 ];
 
 function getStepStatus(
@@ -24,7 +25,9 @@ function getStepStatus(
 
 	if (currentStep === 'complete') return 'completed';
 	if (currentStep === 'idle') {
-		if (pipeline.modelUrl) return 'completed';
+		if (pipeline.hasSegmentedParts && stepIndex <= 4) return 'completed';
+		if (pipeline.optimizedModelUrl && stepIndex <= 3) return 'completed';
+		if (pipeline.modelUrl && stepIndex <= 2) return 'completed';
 		if (pipeline.multiViewUrls && stepIndex <= 1) return 'completed';
 		if (pipeline.sourceImageUrl && stepIndex === 0) return 'completed';
 		return 'pending';

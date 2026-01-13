@@ -6,6 +6,7 @@ export type PipelineStep =
 	| 'regenerating-view'
 	| 'generating-3d'
 	| 'optimizing'
+	| 'segmenting'
 	| 'complete';
 
 export interface MultiViewUrls {
@@ -35,6 +36,12 @@ export interface OptimizationOptions {
 	topology: RemeshTopology;
 }
 
+export interface SegmentedPart {
+	url: string;
+	iouScore: number;
+	index: number;
+}
+
 export interface PipelineState {
 	step: PipelineStep;
 	progress: number;
@@ -44,6 +51,8 @@ export interface PipelineState {
 	modelUrl: string | null;
 	optimizedModelUrl: string | null;
 	optimizationOptions: OptimizationOptions;
+	segmentedParts: SegmentedPart[] | null;
+	selectedPartIndex: number | null;
 	error: string | null;
 	queueStatus: QueueStatus;
 	selectedModel: MultiViewModel;
@@ -59,6 +68,8 @@ function createPipelineStore() {
 		modelUrl: null,
 		optimizedModelUrl: null,
 		optimizationOptions: { polycount: 30000, topology: 'triangle' },
+		segmentedParts: null,
+		selectedPartIndex: null,
 		error: null,
 		queueStatus: null,
 		selectedModel: 'qwen',
@@ -119,6 +130,18 @@ function createPipelineStore() {
 
 		get selectedModel() {
 			return state.selectedModel;
+		},
+
+		get segmentedParts() {
+			return state.segmentedParts;
+		},
+
+		get selectedPartIndex() {
+			return state.selectedPartIndex;
+		},
+
+		get hasSegmentedParts() {
+			return state.segmentedParts !== null && state.segmentedParts.length > 0;
 		},
 
 		setStep(step: PipelineStep) {
@@ -187,6 +210,22 @@ function createPipelineStore() {
 			state.optimizationOptions = { ...state.optimizationOptions, ...options };
 		},
 
+		setSegmentedParts(parts: SegmentedPart[], bestIndex: number) {
+			state.segmentedParts = parts;
+			state.selectedPartIndex = bestIndex;
+			state.step = 'complete';
+			state.progress = 100;
+		},
+
+		selectPart(index: number) {
+			state.selectedPartIndex = index;
+		},
+
+		clearSegmentedParts() {
+			state.segmentedParts = null;
+			state.selectedPartIndex = null;
+		},
+
 		reset() {
 			state = {
 				step: 'idle',
@@ -197,6 +236,8 @@ function createPipelineStore() {
 				modelUrl: null,
 				optimizedModelUrl: null,
 				optimizationOptions: { polycount: 30000, topology: 'triangle' },
+				segmentedParts: null,
+				selectedPartIndex: null,
 				error: null,
 				queueStatus: null,
 				selectedModel: 'qwen',
