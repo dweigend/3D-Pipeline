@@ -1,136 +1,136 @@
 <script lang="ts">
-	import ModelViewer from '$lib/components/ModelViewer.svelte';
-	import ImageUpload from '$lib/components/ImageUpload.svelte';
-	import ImagePreview from '$lib/components/ImagePreview.svelte';
-	import PromptInput from '$lib/components/PromptInput.svelte';
-	import { pipeline } from '$lib/stores/pipeline.svelte';
-	import * as Card from '$lib/components/ui/card';
-	import * as Progress from '$lib/components/ui/progress';
-	import * as Tabs from '$lib/components/ui/tabs';
-	import * as Slider from '$lib/components/ui/slider';
-	import { Button } from '$lib/components/ui/button';
+import ImagePreview from '$lib/components/ImagePreview.svelte';
+import ImageUpload from '$lib/components/ImageUpload.svelte';
+import ModelViewer from '$lib/components/ModelViewer.svelte';
+import PromptInput from '$lib/components/PromptInput.svelte';
+import { Button } from '$lib/components/ui/button';
+import * as Card from '$lib/components/ui/card';
+import * as Progress from '$lib/components/ui/progress';
+import * as Slider from '$lib/components/ui/slider';
+import * as Tabs from '$lib/components/ui/tabs';
+import { pipeline } from '$lib/stores/pipeline.svelte';
 
-	let activeTab = $state('upload');
-	let showOptimizeOptions = $state(false);
-	let polycountValue = $state<number[]>([30000]);
+const activeTab = $state('upload');
+let showOptimizeOptions = $state(false);
+let polycountValue = $state<number[]>([30000]);
 
-	type GenerateRequest = { type: 'upload'; imageData: string } | { type: 'text'; prompt: string };
+type GenerateRequest = { type: 'upload'; imageData: string } | { type: 'text'; prompt: string };
 
-	async function callGenerateApi(request: GenerateRequest): Promise<string> {
-		const response = await fetch('/api/generate', {
+async function callGenerateApi(request: GenerateRequest): Promise<string> {
+	const response = await fetch('/api/generate', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(request),
+	});
+
+	if (!response.ok) {
+		const errorData = await response.json();
+		throw new Error(errorData.message || 'Request failed');
+	}
+
+	const data = await response.json();
+	return data.imageUrl;
+}
+
+async function handleImageSelected(imageData: string) {
+	pipeline.setStep('uploading');
+	pipeline.setProgress(10, 'Processing image...');
+
+	try {
+		const imageUrl = await callGenerateApi({ type: 'upload', imageData });
+		pipeline.setSourceImage(imageUrl);
+		pipeline.setStep('idle');
+		pipeline.setProgress(100, 'Image ready');
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : 'Upload failed');
+	}
+}
+
+async function handlePromptGenerate(prompt: string) {
+	pipeline.setStep('generating-image');
+	pipeline.setProgress(10, 'Generating image from prompt...');
+
+	try {
+		const imageUrl = await callGenerateApi({ type: 'text', prompt });
+		pipeline.setSourceImage(imageUrl);
+		pipeline.setStep('idle');
+		pipeline.setProgress(100, 'Image generated');
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : 'Generation failed');
+	}
+}
+
+async function handleContinueTo3D() {
+	if (!pipeline.sourceImageUrl) return;
+
+	pipeline.setStep('generating-3d');
+	pipeline.setProgress(10, 'Initiating 3D generation...');
+
+	try {
+		const response = await fetch('/api/generate-3d', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(request)
+			body: JSON.stringify({
+				imageUrl: pipeline.sourceImageUrl,
+				lowPoly: false,
+			}),
 		});
 
 		if (!response.ok) {
 			const errorData = await response.json();
-			throw new Error(errorData.message || 'Request failed');
+			throw new Error(errorData.message || '3D generation failed');
 		}
 
 		const data = await response.json();
-		return data.imageUrl;
+		pipeline.setModel(data.modelUrl);
+		pipeline.addLog('3D model generated successfully');
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : '3D generation failed');
 	}
+}
 
-	async function handleImageSelected(imageData: string) {
-		pipeline.setStep('uploading');
-		pipeline.setProgress(10, 'Processing image...');
+function handleClear() {
+	pipeline.reset();
+	showOptimizeOptions = false;
+	polycountValue = [30000];
+}
 
-		try {
-			const imageUrl = await callGenerateApi({ type: 'upload', imageData });
-			pipeline.setSourceImage(imageUrl);
-			pipeline.setStep('idle');
-			pipeline.setProgress(100, 'Image ready');
-		} catch (err) {
-			pipeline.setError(err instanceof Error ? err.message : 'Upload failed');
+async function handleOptimizeMesh() {
+	if (!pipeline.modelUrl) return;
+
+	pipeline.setStep('optimizing');
+	pipeline.setProgress(10, 'Initiating mesh optimization...');
+
+	try {
+		const response = await fetch('/api/remesh', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				modelUrl: pipeline.modelUrl,
+				polycount: polycountValue[0],
+				topology: pipeline.optimizationOptions.topology,
+			}),
+		});
+
+		if (!response.ok) {
+			const errorData = await response.json();
+			throw new Error(errorData.message || 'Optimization failed');
 		}
-	}
 
-	async function handlePromptGenerate(prompt: string) {
-		pipeline.setStep('generating-image');
-		pipeline.setProgress(10, 'Generating image from prompt...');
-
-		try {
-			const imageUrl = await callGenerateApi({ type: 'text', prompt });
-			pipeline.setSourceImage(imageUrl);
-			pipeline.setStep('idle');
-			pipeline.setProgress(100, 'Image generated');
-		} catch (err) {
-			pipeline.setError(err instanceof Error ? err.message : 'Generation failed');
-		}
-	}
-
-	async function handleContinueTo3D() {
-		if (!pipeline.sourceImageUrl) return;
-
-		pipeline.setStep('generating-3d');
-		pipeline.setProgress(10, 'Initiating 3D generation...');
-
-		try {
-			const response = await fetch('/api/generate-3d', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					imageUrl: pipeline.sourceImageUrl,
-					lowPoly: false
-				})
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || '3D generation failed');
-			}
-
-			const data = await response.json();
-			pipeline.setModel(data.modelUrl);
-			pipeline.addLog('3D model generated successfully');
-		} catch (err) {
-			pipeline.setError(err instanceof Error ? err.message : '3D generation failed');
-		}
-	}
-
-	function handleClear() {
-		pipeline.reset();
+		const data = await response.json();
+		pipeline.setOptimizedModel(data.modelUrl);
+		pipeline.addLog(`Mesh optimized to ${polycountValue[0].toLocaleString()} polygons`);
 		showOptimizeOptions = false;
-		polycountValue = [30000];
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : 'Optimization failed');
 	}
+}
 
-	async function handleOptimizeMesh() {
-		if (!pipeline.modelUrl) return;
-
-		pipeline.setStep('optimizing');
-		pipeline.setProgress(10, 'Initiating mesh optimization...');
-
-		try {
-			const response = await fetch('/api/remesh', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					modelUrl: pipeline.modelUrl,
-					polycount: polycountValue[0],
-					topology: pipeline.optimizationOptions.topology
-				})
-			});
-
-			if (!response.ok) {
-				const errorData = await response.json();
-				throw new Error(errorData.message || 'Optimization failed');
-			}
-
-			const data = await response.json();
-			pipeline.setOptimizedModel(data.modelUrl);
-			pipeline.addLog(`Mesh optimized to ${polycountValue[0].toLocaleString()} polygons`);
-			showOptimizeOptions = false;
-		} catch (err) {
-			pipeline.setError(err instanceof Error ? err.message : 'Optimization failed');
-		}
-	}
-
-	const hasSourceImage = $derived(!!pipeline.sourceImageUrl);
-	const isProcessing = $derived(pipeline.isProcessing);
-	const hasModel = $derived(!!pipeline.modelUrl);
-	const hasOptimizedModel = $derived(!!pipeline.optimizedModelUrl);
-	const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOptimizedModel);
+const hasSourceImage = $derived(!!pipeline.sourceImageUrl);
+const isProcessing = $derived(pipeline.isProcessing);
+const hasModel = $derived(!!pipeline.modelUrl);
+const hasOptimizedModel = $derived(!!pipeline.optimizedModelUrl);
+const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOptimizedModel);
 </script>
 
 <svelte:head>

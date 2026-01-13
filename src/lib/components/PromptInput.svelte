@@ -1,32 +1,32 @@
 <script lang="ts">
-	import { cn } from '$lib/utils.js';
-	import { Button } from '$lib/components/ui/button';
-	import { Textarea } from '$lib/components/ui/textarea';
+import { Button } from '$lib/components/ui/button';
+import { Textarea } from '$lib/components/ui/textarea';
+import { cn } from '$lib/utils.js';
 
-	interface Props {
-		onGenerate: (prompt: string) => Promise<void>;
-		disabled?: boolean;
-		class?: string;
+interface Props {
+	onGenerate: (prompt: string) => Promise<void>;
+	disabled?: boolean;
+	class?: string;
+}
+
+const { onGenerate, disabled = false, class: className }: Props = $props();
+
+const prompt = $state('');
+let isGenerating = $state(false);
+
+async function handleSubmit(event: Event) {
+	event.preventDefault();
+	if (!prompt.trim() || disabled || isGenerating) return;
+
+	isGenerating = true;
+	try {
+		await onGenerate(prompt.trim());
+	} finally {
+		isGenerating = false;
 	}
+}
 
-	let { onGenerate, disabled = false, class: className }: Props = $props();
-
-	let prompt = $state('');
-	let isGenerating = $state(false);
-
-	async function handleSubmit(event: Event) {
-		event.preventDefault();
-		if (!prompt.trim() || disabled || isGenerating) return;
-
-		isGenerating = true;
-		try {
-			await onGenerate(prompt.trim());
-		} finally {
-			isGenerating = false;
-		}
-	}
-
-	const isDisabled = $derived(disabled || isGenerating || !prompt.trim());
+const isDisabled = $derived(disabled || isGenerating || !prompt.trim());
 </script>
 
 <form onsubmit={handleSubmit} class={cn('space-y-4', className)}>

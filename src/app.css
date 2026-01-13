@@ -1,6 +1,6 @@
-@import 'tailwindcss';
-@plugin '@tailwindcss/forms';
-@plugin '@tailwindcss/typography';
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -124,7 +124,7 @@
 }
 
 /* Pipeline-specific data-attribute styles */
-[data-variant='pipeline'] {
+[data-variant="pipeline"] {
 	@apply bg-accent text-accent-foreground hover:bg-accent/90;
 }
 
@@ -133,38 +133,38 @@
 	@apply h-full min-h-[400px] w-full overflow-hidden rounded-lg;
 }
 
-[data-viewer='loading'] {
+[data-viewer="loading"] {
 	@apply bg-muted animate-pulse;
 }
 
 /* === SESSION 2: Image Generation Styles === */
 
 /* Dropzone - custom component with shadcn styling */
-[data-slot='dropzone'] {
+[data-slot="dropzone"] {
 	@apply border-input bg-muted/50 flex min-h-[200px] flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 transition-all duration-200;
 }
 
-[data-slot='dropzone']:hover {
+[data-slot="dropzone"]:hover {
 	@apply border-accent bg-accent/5;
 }
 
-[data-slot='dropzone'][data-dragging='true'] {
+[data-slot="dropzone"][data-dragging="true"] {
 	@apply border-accent bg-accent/10 scale-[1.02];
 }
 
-[data-slot='dropzone-icon'] {
+[data-slot="dropzone-icon"] {
 	@apply text-muted-foreground transition-colors;
 }
 
-[data-slot='dropzone'][data-dragging='true'] [data-slot='dropzone-icon'] {
+[data-slot="dropzone"][data-dragging="true"] [data-slot="dropzone-icon"] {
 	@apply text-accent;
 }
 
 /* Image preview hover effect */
-[data-slot='image-preview'] img {
+[data-slot="image-preview"] img {
 	@apply transition-transform duration-300;
 }
 
-[data-slot='image-preview']:hover img {
+[data-slot="image-preview"]:hover img {
 	@apply scale-[1.02];
 }

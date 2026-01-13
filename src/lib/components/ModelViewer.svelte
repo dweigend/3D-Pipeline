@@ -1,14 +1,13 @@
 <script lang="ts">
-	import { Canvas } from '@threlte/core';
-	import { T } from '@threlte/core';
-	import { OrbitControls } from '@threlte/extras';
-	import ModelScene from './ModelScene.svelte';
+import { Canvas, T } from '@threlte/core';
+import { OrbitControls } from '@threlte/extras';
+import ModelScene from './ModelScene.svelte';
 
-	interface Props {
-		modelUrl?: string;
-	}
+interface Props {
+	modelUrl?: string;
+}
 
-	let { modelUrl }: Props = $props();
+const { modelUrl }: Props = $props();
 </script>
 
 <div data-viewer class="h-full min-h-[400px] w-full">

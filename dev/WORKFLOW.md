@@ -1,102 +1,134 @@
 # Development Workflow
 
-Standard workflow for 3D Pipeline development.
+Standard workflow for 3D Asset Pipeline development.
+
+## Principles
+
+- **KISS** - Simplest solution wins
+- **Separation of Concerns** - One module = one responsibility
+- **Clean Code** - Readable > clever
 
 ---
 
-## Quick Reference
+## Steps
+
+### 1. Checkpoint
+
+**Trigger:** Before risky changes OR start of new feature
 
 ```bash
-# Start development
-bun dev
-
-# Before changes
-git add -A && git commit -m "checkpoint: before xyz"
-
-# After changes
-bun check && bun lint && bun format
-git add -A && git commit -m "feat: xyz"
+git add -A && git commit -m "checkpoint: 📍 before [description]"
 ```
 
 ---
 
-## Session Workflow
+### 2. Research
+
+**Trigger:** Unclear requirements OR new technology
+**Skip if:** Requirements clear AND solution approach known
 
 ```
-1. CHECKPOINT
-   git add -A && git commit -m "checkpoint: before xyz"
+1. CODEBASE: Does this already exist here?
+   - Grep for similar functions/patterns
+   - Read related files
+   → If found: USE IT
 
-2. RESEARCH (if needed)
-   * Context7: Framework docs
-   * Web Search: Best practices
+2. LIBRARY: Is there a library for this?
+   - Context7 for docs
+   - WebSearch for options
+   → If found: USE IT
 
-3. IMPLEMENT
-   * Small, focused changes
-   * One feature per commit
+3. ONLY THEN: Plan custom implementation
+```
 
-4. TEST
-   bun dev        # Manual test
-   bun check      # TypeScript check
+Tool priority: Codebase search > Context7 > WebSearch > Perplexity
 
-5. LINT & COMMIT
-   bun lint && bun format
-   git add -A && git commit -m "feat: xyz"
+---
+
+### 3. Plan
+
+**Trigger:** Complex tasks (multiple files OR architectural decisions)
+**Skip if:** Trivial changes (typos, single-line fixes)
+
+Use subagents for complex scope analysis:
+- Explore agents (parallel, haiku) for finding files
+- Plan agent (sonnet) for implementation strategy
+
+---
+
+### 4. Implement
+
+**Trigger:** After plan OR after research
+
+1. Small, focused changes
+2. One feature/fix per iteration
+3. Follow stack rules from `.claude/rules/typescript.md`
+
+---
+
+### 5. Verify
+
+**Trigger:** After implement
+
+```bash
+# Lint + Format
+bun format
+
+# Type check
+bun check
+
+# Test (if applicable)
+bun test
+```
+
+**Max iterations:** 3
+
+---
+
+### 6. Commit
+
+**Trigger:** After verify
+
+1. `git add -A`
+2. `git commit -m "type: emoji description"`
+3. Update `dev/HANDOVER.md`
+4. Update `dev/PLAN.md` (check off tasks)
+
+---
+
+## Issue Tracking
+
+**Don't fix problems immediately!**
+
+```
+1. Discover problem
+2. Create Issue: gh issue create --title "..." OR note in PLAN.md Backlog
+3. Continue current task
+4. Fix in dedicated session
 ```
 
 ---
 
 ## Commit Types
 
-| Type        | Description                           |
-| ----------- | ------------------------------------- |
-| `feat:`     | New feature                           |
-| `fix:`      | Bug fix                               |
-| `refactor:` | Code restructure (no behavior change) |
-| `style:`    | Formatting, CSS                       |
-| `docs:`     | Documentation                         |
-| `chore:`    | Build, dependencies                   |
-
-**Examples:**
-
-```bash
-git commit -m "feat: add model viewer with orbit controls"
-git commit -m "fix: correct fal.ai api error handling"
-git commit -m "refactor: extract pipeline state to store"
-```
+| Type | Emoji | Use |
+|------|-------|-----|
+| feat | ✨ | New feature |
+| fix | 🐛 | Bug fix |
+| refactor | ♻️ | Restructure |
+| style | 💄 | Formatting |
+| docs | 📝 | Documentation |
+| chore | 🔧 | Maintenance |
+| test | ✅ | Tests |
+| checkpoint | 📍 | Stable state |
 
 ---
 
-## Development Sessions
+## Constraints
 
-### Sessions 1-4: Foundation (Complete)
+- NEVER mention AI in commits
+- ALWAYS check codebase before writing new code
+- ALWAYS test before commit
+- ALWAYS update docs at session end
 
-| Session          | Status | Features                            |
-| ---------------- | ------ | ----------------------------------- |
-| 1. Foundation    | Done   | Threlte, shadcn-svelte, OKLCH theme |
-| 2. Image Flow    | Done   | Upload, FLUX text-to-image          |
-| 3. 3D Generation | Done   | Hunyuan3D, GLB viewer               |
-| 4. Optimization  | Done   | Meshy v5 remesh, comparison view    |
-
-### Session 5: Segmentation (TODO)
-
-| Task               | Files                                     |
-| ------------------ | ----------------------------------------- |
-| SAM 3D Objects API | `src/routes/api/segment/+server.ts`       |
-| Segment Viewer     | `src/lib/components/SegmentViewer.svelte` |
-
-### Session 6: Polish (TODO)
-
-| Task             | Description           |
-| ---------------- | --------------------- |
-| Error boundaries | Better error handling |
-| Loading states   | Skeleton UI           |
-| Deploy           | Docker setup          |
-
----
-
-## Rules
-
-1. Small, atomic commits
-2. Always test before commit
-3. Checkpoint before risky changes
-4. Research first when uncertain
+*Updated: 2026-01-13*

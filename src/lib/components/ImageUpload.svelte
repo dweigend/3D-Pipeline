@@ -1,75 +1,75 @@
 <script lang="ts">
-	import { cn } from '$lib/utils.js';
-	import { Button } from '$lib/components/ui/button';
+import { Button } from '$lib/components/ui/button';
+import { cn } from '$lib/utils.js';
 
-	interface Props {
-		onImageSelected: (imageData: string) => void;
-		onError?: (message: string) => void;
-		disabled?: boolean;
-		class?: string;
+interface Props {
+	onImageSelected: (imageData: string) => void;
+	onError?: (message: string) => void;
+	disabled?: boolean;
+	class?: string;
+}
+
+const { onImageSelected, onError, disabled = false, class: className }: Props = $props();
+
+let isDragging = $state(false);
+let fileInput: HTMLInputElement;
+
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_SIZE_MB = 10;
+
+function validateFile(file: File): string | null {
+	if (!ACCEPTED_TYPES.includes(file.type)) {
+		return 'Please upload a JPG, PNG, or WebP image';
+	}
+	if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+		return `Image must be under ${MAX_SIZE_MB}MB`;
+	}
+	return null;
+}
+
+async function processFile(file: File) {
+	const validationError = validateFile(file);
+	if (validationError) {
+		onError?.(validationError);
+		return;
 	}
 
-	let { onImageSelected, onError, disabled = false, class: className }: Props = $props();
-
-	let isDragging = $state(false);
-	let fileInput: HTMLInputElement;
-
-	const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-	const MAX_SIZE_MB = 10;
-
-	function validateFile(file: File): string | null {
-		if (!ACCEPTED_TYPES.includes(file.type)) {
-			return 'Please upload a JPG, PNG, or WebP image';
+	const reader = new FileReader();
+	reader.onload = () => {
+		if (typeof reader.result === 'string') {
+			onImageSelected(reader.result);
 		}
-		if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-			return `Image must be under ${MAX_SIZE_MB}MB`;
-		}
-		return null;
-	}
+	};
+	reader.readAsDataURL(file);
+}
 
-	async function processFile(file: File) {
-		const validationError = validateFile(file);
-		if (validationError) {
-			onError?.(validationError);
-			return;
-		}
+function handleDrop(event: DragEvent) {
+	event.preventDefault();
+	isDragging = false;
+	if (disabled) return;
 
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === 'string') {
-				onImageSelected(reader.result);
-			}
-		};
-		reader.readAsDataURL(file);
-	}
+	const file = event.dataTransfer?.files[0];
+	if (file) processFile(file);
+}
 
-	function handleDrop(event: DragEvent) {
-		event.preventDefault();
-		isDragging = false;
-		if (disabled) return;
+function handleDragOver(event: DragEvent) {
+	event.preventDefault();
+	if (!disabled) isDragging = true;
+}
 
-		const file = event.dataTransfer?.files[0];
-		if (file) processFile(file);
-	}
+function handleDragLeave() {
+	isDragging = false;
+}
 
-	function handleDragOver(event: DragEvent) {
-		event.preventDefault();
-		if (!disabled) isDragging = true;
-	}
+function handleFileSelect(event: Event) {
+	const input = event.target as HTMLInputElement;
+	const file = input.files?.[0];
+	if (file) processFile(file);
+}
 
-	function handleDragLeave() {
-		isDragging = false;
-	}
-
-	function handleFileSelect(event: Event) {
-		const input = event.target as HTMLInputElement;
-		const file = input.files?.[0];
-		if (file) processFile(file);
-	}
-
-	function openFilePicker() {
-		fileInput?.click();
-	}
+function openFilePicker() {
+	fileInput?.click();
+}
 </script>
 
 <div

@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { T } from '@threlte/core';
-	import { useGltf } from '@threlte/extras';
+import { T } from '@threlte/core';
+import { useGltf } from '@threlte/extras';
 
-	interface Props {
-		modelUrl: string;
-	}
+interface Props {
+	modelUrl: string;
+}
 
-	let { modelUrl }: Props = $props();
+const { modelUrl }: Props = $props();
 
-	const gltf = useGltf(modelUrl);
+const gltf = useGltf(modelUrl);
 </script>
 
 <!-- eslint-disable-next-line svelte/require-store-reactive-access -->

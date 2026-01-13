@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { cn } from '$lib/utils.js';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
+import { Button } from '$lib/components/ui/button';
+import * as Card from '$lib/components/ui/card';
+import { cn } from '$lib/utils.js';
 
-	interface Props {
-		imageUrl: string;
-		onContinue: () => void;
-		onClear: () => void;
-		isProcessing?: boolean;
-		class?: string;
-	}
+interface Props {
+	imageUrl: string;
+	onContinue: () => void;
+	onClear: () => void;
+	isProcessing?: boolean;
+	class?: string;
+}
 
-	let { imageUrl, onContinue, onClear, isProcessing = false, class: className }: Props = $props();
+const { imageUrl, onContinue, onClear, isProcessing = false, class: className }: Props = $props();
 </script>
 
 <Card.Root data-slot="image-preview" class={cn('overflow-hidden', className)}>

@@ -1,6 +1,6 @@
-import { json, error } from '@sveltejs/kit';
+import { error, json } from '@sveltejs/kit';
+import { type RemeshTopology, remeshModel } from '$lib/api/fal-client';
 import type { RequestHandler } from './$types';
-import { remeshModel, type RemeshTopology } from '$lib/api/fal-client';
 
 interface RemeshRequest {
 	modelUrl: string;
@@ -22,14 +22,14 @@ export const POST: RequestHandler = async ({ request }) => {
 	try {
 		const result = await remeshModel(body.modelUrl, {
 			polycount: body.polycount,
-			topology: body.topology
+			topology: body.topology,
 		});
 
 		return json({
 			success: true,
 			modelUrl: result.model_glb.url,
 			fileSize: result.model_glb.file_size,
-			modelUrls: result.model_urls
+			modelUrls: result.model_urls,
 		});
 	} catch (err) {
 		console.error('Remesh error:', err);

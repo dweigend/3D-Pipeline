@@ -1,180 +1,152 @@
-# 3D Pipeline Plan: KI-gestützte Asset-Optimierung
+# 3D Pipeline: Project Plan
 
-## Current Status
+## Overview
 
-| Phase                     | Status | Description                  |
-| ------------------------- | ------ | ---------------------------- |
-| **Phase 1: Image**        | Done   | Upload + FLUX text-to-image  |
-| **Phase 2: 3D**           | Done   | Hunyuan3D v3 image-to-3D     |
-| **Phase 3: Optimization** | Done   | Meshy v5 remeshing           |
-| **Phase 4: Display**      | Done   | Threlte viewer + WebXR VR    |
-| **Phase 5: Segmentation** | TODO   | SAM 3D (not yet implemented) |
+**Project:** 3D Asset Pipeline v2
+**Goal:** AI-powered 3D asset generation with edit, multi-view, and segmentation
+**Stack:** TypeScript/SvelteKit + Bun + Biome + fal.ai
 
 ---
 
-## Pipeline-Flowchart
+## Phases
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                           3D ASSET PIPELINE                                      │
-└─────────────────────────────────────────────────────────────────────────────────┘
+### Phase 1: Foundation ✅
 
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│  PHASE 1: IMAGE GENERATION                                          [DONE]      │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                  │
-│   ┌─────────────────┐                        ┌─────────────────┐                │
-│   │   User Input    │───────────────────────▶│   Flux 2 Dev    │                │
-│   │  (Text/Upload)  │                        │   (Generate)    │                │
-│   │                 │                        │   $0.025/img    │                │
-│   └─────────────────┘                        └────────┬────────┘                │
-│                                                       │                         │
-│                                                       ▼                         │
-│                                              ┌─────────────────┐                │
-│                                              │  Reference Image │               │
-│                                              │   (PNG, 1024px)  │               │
-│                                              └────────┬────────┘                │
-└───────────────────────────────────────────────────────┼─────────────────────────┘
-                                                        │
-                                                        ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│  PHASE 2: 3D GENERATION                                             [DONE]      │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                  │
-│   ┌─────────────────┐                                                           │
-│   │   Hunyuan3D-v3  │  * BEST QUALITY                                           │
-│   │   Image-to-3D   │  * $0.375/gen                                             │
-│   │                 │  * 30-120 sec                                             │
-│   └────────┬────────┘                                                           │
-│            │                                                                     │
-│            ▼                                                                     │
-│   ┌─────────────────┐                                                           │
-│   │   Raw 3D Mesh   │                                                           │
-│   │  (GLB, 40K-1.5M │                                                           │
-│   │   polygons)     │                                                           │
-│   └────────┬────────┘                                                           │
-└────────────┼────────────────────────────────────────────────────────────────────┘
-             │
-             ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│  PHASE 3: MESH OPTIMIZATION                                         [DONE]      │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                  │
-│   ┌─────────────────┐                                                           │
-│   │  Meshy v5       │  * Topology optimization (quad/triangle)                  │
-│   │  Remesh         │  * Polygon reduction (100-300K target)                    │
-│   │  $0.20/gen      │  * Feature preservation                                   │
-│   │  3-5 min        │  * Multi-format output (GLB, FBX, OBJ, USDZ)              │
-│   └────────┬────────┘                                                           │
-│            │                                                                     │
-│            ▼                                                                     │
-│   ┌─────────────────┐                                                           │
-│   │ Optimized Mesh  │                                                           │
-│   │ (Target poly)   │                                                           │
-│   └────────┬────────┘                                                           │
-└────────────┼────────────────────────────────────────────────────────────────────┘
-             │
-             ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│  PHASE 4: OUTPUT & DISPLAY                                          [DONE]      │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                  │
-│   ┌─────────────────┐     ┌─────────────────┐                                   │
-│   │   GLB (Web)     │     │   WebXR (Meta   │                                   │
-│   │   Threlte       │     │   Quest VR)     │                                   │
-│   └─────────────────┘     └─────────────────┘                                   │
-│                                                                                  │
-│   ┌─────────────────────────────────────────────────────────────────────────┐   │
-│   │                         SVELTE 5 UI                                      │   │
-│   │   ┌─────────────────┐     ┌─────────────────┐                           │   │
-│   │   │  Threlte + XR   │     │  shadcn-svelte  │                           │   │
-│   │   │   (3D Viewer)   │     │  (UI Components)│                           │   │
-│   │   └─────────────────┘     └─────────────────┘                           │   │
-│   └─────────────────────────────────────────────────────────────────────────┘   │
-└──────────────────────────────────────────────────────────────────────────────────┘
-```
+**Goal:** Basic pipeline with image upload and 3D generation
+
+- [x] Project setup (Threlte, shadcn-svelte, OKLCH theme)
+- [x] Image upload + FLUX text-to-image
+- [x] Hunyuan3D v3 image-to-3D
+- [x] Meshy v5 mesh optimization
+- [x] GLB viewer + VR viewer
+
+**Exit Criteria:** Working pipeline from image to optimized 3D model
 
 ---
 
-## fal.ai Models (In Use)
+### Phase 2: Enhanced Image Pipeline
 
-| Model               | Function         | Endpoint                          | Price  |
-| ------------------- | ---------------- | --------------------------------- | ------ |
-| **flux/dev**        | Text → Image     | `fal-ai/flux/dev`                 | $0.025 |
-| **hunyuan3d-v3**    | Image → 3D       | `fal-ai/hunyuan3d-v3/image-to-3d` | $0.375 |
-| **meshy/v5/remesh** | Mesh → Optimized | `fal-ai/meshy/v5/remesh`          | $0.20  |
+**Goal:** GPT-Image 1.5 for better quality + edit functionality
 
-### Future (Not Implemented)
+- [ ] `fal-client.ts`: `generateImageGPT()` function
+- [ ] `fal-client.ts`: `editImageGPT()` function
+- [ ] `/api/generate`: Switch to GPT-Image 1.5
+- [ ] `/api/edit-image`: New edit endpoint
+- [ ] `ImageEditor.svelte`: Edit UI component
+- [ ] `pipeline.svelte.ts`: Edit state + history
 
-| Model            | Function           | Price |
-| ---------------- | ------------------ | ----- |
-| sam-3/3d-objects | 3D Segmentation    | $0.02 |
-| sam-3/3d-body    | Human Segmentation | $0.02 |
+**Exit Criteria:** Images with white background, iterative editing works
 
 ---
 
-## Current File Structure
+### Phase 3: Multi-View Generation
 
-```
-src/
-├── lib/
-│   ├── api/
-│   │   └── fal-client.ts           # fal.ai SDK wrapper
-│   ├── components/
-│   │   ├── ImageUpload.svelte      # Drag & drop upload
-│   │   ├── ImagePreview.svelte     # Image display + actions
-│   │   ├── PromptInput.svelte      # Text-to-image form
-│   │   ├── ModelViewer.svelte      # Threlte 3D canvas
-│   │   ├── ModelScene.svelte       # GLB loader
-│   │   ├── VRViewer.svelte         # WebXR for Meta Quest
-│   │   └── ui/                     # shadcn-svelte components
-│   ├── stores/
-│   │   └── pipeline.svelte.ts      # Central state (runes)
-│   └── utils/
-│       └── cn.ts                   # Tailwind utility
-├── routes/
-│   ├── +page.svelte                # Main UI
-│   ├── vr/+page.svelte             # VR viewer
-│   └── api/
-│       ├── generate/+server.ts     # Image gen/upload
-│       ├── generate-3d/+server.ts  # Hunyuan3D
-│       ├── remesh/+server.ts       # Meshy v5
-│       └── health/+server.ts       # Health check
-├── app.css                         # OKLCH theme
-└── app.html
-```
+**Goal:** 4 consistent views for better 3D quality
+
+- [ ] `fal-client.ts`: `rotateImage()` function
+- [ ] `fal-client.ts`: `generateMultiViews()` function
+- [ ] `/api/multi-view`: New endpoint
+- [ ] `MultiViewPreview.svelte`: 4-view grid
+- [ ] `pipeline.svelte.ts`: `multiViewUrls` state
+
+**Exit Criteria:** 4 consistent views generated from single image
 
 ---
 
-## Cost per Asset (Current)
+### Phase 4: 3D v2 + Segmentation
 
-| Step             | Model        | Price            |
-| ---------------- | ------------ | ---------------- |
-| Image Generation | Flux Dev     | $0.025           |
-| 3D Generation    | Hunyuan3D-v3 | $0.375           |
-| Remeshing        | Meshy v5     | $0.20            |
-| **Total**        |              | **~$0.60/Asset** |
+**Goal:** Multi-view 3D + part segmentation
 
----
+- [ ] `/api/generate-3d`: Multi-view input support
+- [ ] `fal-client.ts`: `segmentModel()` function
+- [ ] `/api/segment`: Segmentation endpoint
+- [ ] `SegmentViewer.svelte`: Part visualization
+- [ ] `pipeline.svelte.ts`: `segmentedParts` state
 
-## TODO: Session 5 - Segmentation
-
-| Task               | Files                                     | Test              |
-| ------------------ | ----------------------------------------- | ----------------- |
-| SAM 3D Objects API | `src/routes/api/segment/+server.ts`       | Objects segmented |
-| Segment Viewer     | `src/lib/components/SegmentViewer.svelte` | Parts colored     |
-| Part Export        | UI for individual part download           | Parts as GLB      |
+**Exit Criteria:** Better 3D from multi-view, parts segmented
 
 ---
 
-## Tech Stack
+### Phase 5: Asset Database
 
-| Layer     | Technology              |
-| --------- | ----------------------- |
-| Frontend  | Svelte 5 + SvelteKit    |
-| UI        | shadcn-svelte + bits-ui |
-| 3D Viewer | Threlte + Three.js      |
-| VR        | @threlte/xr (WebXR)     |
-| Styling   | Tailwind CSS v4 (OKLCH) |
-| API       | @fal-ai/client          |
-| Build     | Vite + Bun              |
+**Goal:** Persist assets locally
+
+- [ ] `asset-store.ts`: CRUD service
+- [ ] `/api/assets`: REST endpoints
+- [ ] `AssetBrowser.svelte`: Gallery UI
+- [ ] `AssetCard.svelte`: Preview card
+
+**Exit Criteria:** Assets saved and retrievable
+
+---
+
+### Phase 6: UI Overhaul
+
+**Goal:** Clean 6-step workflow UI
+
+- [ ] `WorkflowSteps.svelte`: Step navigation
+- [ ] Step components (Image, Edit, Views, 3D, Optimize, Parts)
+- [ ] `+page.svelte`: Layout refactoring
+
+**Exit Criteria:** Clear, intuitive workflow
+
+---
+
+### Phase 7: Polish
+
+**Goal:** Production-ready quality
+
+- [ ] `prompts.ts`: Base prompts for 3D-friendly images
+- [ ] `defaults.ts`: Default settings
+- [ ] Error handling improvements
+- [ ] Loading states optimization
+
+**Exit Criteria:** Reliable, polished experience
+
+---
+
+## Backlog
+
+Issues and improvements discovered during development.
+**Don't fix immediately - collect here, prioritize later.**
+
+- [ ] **Fix shadcn-svelte TS errors** - `bind:this` on const in Card, Tabs, etc.
+- [ ] VR part selection (select parts in VR)
+- [ ] Export individual parts as GLB
+- [ ] History depth configuration
+
+---
+
+## Completed
+
+### Phase 0: Setup ✅
+
+- [x] Project initialized
+- [x] Dev environment configured
+- [x] CLAUDE.md created
+- [x] Biome migration
+- [x] Workflow docs created
+
+---
+
+## References
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture
+- [PLAN_SKETCH.md](./PLAN_SKETCH.md) — API research + concepts
+- [git-workflow.md](./git-workflow.md) — Git conventions
+
+---
+
+## Cost per Asset (v2)
+
+| Step | Model | Price |
+|------|-------|-------|
+| Image Generation | GPT-Image 1.5 | $0.034 |
+| Image Edit (opt.) | GPT-Image Edit | $0.034 |
+| Multi-View (3x) | Qwen Rotation | $0.105 |
+| 3D Generation | Hunyuan3D + Views | $0.825 |
+| Remeshing | Meshy v5 | $0.20 |
+| Segmentation | Hunyuan-Part | $0.04 |
+| **Total** | | **~$1.24** |
+
+*Updated: 2026-01-13*

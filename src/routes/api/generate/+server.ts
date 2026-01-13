@@ -1,6 +1,6 @@
-import { json, error } from '@sveltejs/kit';
-import type { RequestHandler } from './$types';
+import { error, json } from '@sveltejs/kit';
 import { generateImage } from '$lib/api/fal-client';
+import type { RequestHandler } from './$types';
 
 interface TextToImageRequest {
 	type: 'text';
@@ -39,12 +39,12 @@ export const POST: RequestHandler = async ({ request }) => {
 			}
 
 			const result = await generateImage(body.prompt.trim(), {
-				size: 'square_hd'
+				size: 'square_hd',
 			});
 
 			return json({
 				success: true,
-				imageUrl: result.images[0].url
+				imageUrl: result.images[0].url,
 			});
 		}
 
@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			// fal.ai accepts base64 data URLs directly
 			return json({
 				success: true,
-				imageUrl: body.imageData
+				imageUrl: body.imageData,
 			});
 		}
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import VRViewer from '$lib/components/VRViewer.svelte';
-	import { pipeline } from '$lib/stores/pipeline.svelte';
+import VRViewer from '$lib/components/VRViewer.svelte';
+import { pipeline } from '$lib/stores/pipeline.svelte';
 </script>
 
 <svelte:head>

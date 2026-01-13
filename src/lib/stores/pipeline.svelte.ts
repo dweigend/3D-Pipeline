@@ -37,7 +37,7 @@ function createPipelineStore() {
 		optimizedModelUrl: null,
 		optimizationOptions: { polycount: 30000, topology: 'triangle' },
 		error: null,
-		queueStatus: null
+		queueStatus: null,
 	});
 
 	return {
@@ -144,9 +144,9 @@ function createPipelineStore() {
 				optimizedModelUrl: null,
 				optimizationOptions: { polycount: 30000, topology: 'triangle' },
 				error: null,
-				queueStatus: null
+				queueStatus: null,
 			};
-		}
+		},
 	};
 }
 

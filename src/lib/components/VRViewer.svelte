@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { Canvas, T } from '@threlte/core';
-	import { XR, VRButton, Controller, Hand } from '@threlte/xr';
-	import { useGltf } from '@threlte/extras';
+import { Canvas, T } from '@threlte/core';
+import { useGltf } from '@threlte/extras';
+import { Controller, Hand, VRButton, XR } from '@threlte/xr';
 
-	interface Props {
-		modelUrl?: string;
-	}
+interface Props {
+	modelUrl?: string;
+}
 
-	let { modelUrl }: Props = $props();
+const { modelUrl }: Props = $props();
 
-	const gltf = $derived(modelUrl ? useGltf(modelUrl) : null);
+const gltf = $derived(modelUrl ? useGltf(modelUrl) : null);
 </script>
 
 <VRButton />

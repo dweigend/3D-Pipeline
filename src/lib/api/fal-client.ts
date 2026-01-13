@@ -56,9 +56,7 @@ export interface Hunyuan3DOutput {
 
 export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED';
 
-export interface ProgressCallback {
-	(status: QueueStatus, logs?: string[]): void;
-}
+export type ProgressCallback = (status: QueueStatus, logs?: string[]) => void;
 
 interface QueueUpdate {
 	status: string;
@@ -83,7 +81,7 @@ export async function generate3DModel(
 		input: {
 			input_image_url: imageUrl,
 			generate_type: options.lowPoly ? 'LowPoly' : 'Normal',
-			enable_pbr: true
+			enable_pbr: true,
 		} satisfies Hunyuan3DInput,
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {
@@ -91,7 +89,7 @@ export async function generate3DModel(
 				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
 				options.onProgress(update.status as QueueStatus, logs);
 			}
-		}
+		},
 	});
 
 	return result.data as Hunyuan3DOutput;
@@ -131,7 +129,7 @@ export async function generateImage(
 			prompt,
 			image_size: options.size ?? 'square_hd',
 			num_inference_steps: 28,
-			guidance_scale: 3.5
+			guidance_scale: 3.5,
 		} satisfies FluxInput,
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {
@@ -139,7 +137,7 @@ export async function generateImage(
 				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
 				options.onProgress(update.status as QueueStatus, logs);
 			}
-		}
+		},
 	});
 
 	return result.data as FluxOutput;
@@ -165,7 +163,7 @@ export async function remeshModel(
 			model_url: modelUrl,
 			target_polycount: options.polycount ?? 30000,
 			topology: options.topology ?? 'triangle',
-			target_formats: ['glb'] as const
+			target_formats: ['glb'] as const,
 		},
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {
@@ -173,7 +171,7 @@ export async function remeshModel(
 				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
 				options.onProgress(update.status as QueueStatus, logs);
 			}
-		}
+		},
 	});
 
 	return result.data as RemeshOutput;
