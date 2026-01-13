@@ -2,9 +2,17 @@ export type PipelineStep =
 	| 'idle'
 	| 'uploading'
 	| 'generating-image'
+	| 'generating-views'
 	| 'generating-3d'
 	| 'optimizing'
 	| 'complete';
+
+export interface MultiViewUrls {
+	front: string;
+	right: string;
+	back: string;
+	left: string;
+}
 
 export type QueueStatus = 'IN_QUEUE' | 'IN_PROGRESS' | 'COMPLETED' | null;
 
@@ -20,6 +28,7 @@ export interface PipelineState {
 	progress: number;
 	logs: string[];
 	sourceImageUrl: string | null;
+	multiViewUrls: MultiViewUrls | null;
 	modelUrl: string | null;
 	optimizedModelUrl: string | null;
 	optimizationOptions: OptimizationOptions;
@@ -33,6 +42,7 @@ function createPipelineStore() {
 		progress: 0,
 		logs: [],
 		sourceImageUrl: null,
+		multiViewUrls: null,
 		modelUrl: null,
 		optimizedModelUrl: null,
 		optimizationOptions: { polycount: 30000, topology: 'triangle' },
@@ -59,6 +69,14 @@ function createPipelineStore() {
 
 		get sourceImageUrl() {
 			return state.sourceImageUrl;
+		},
+
+		get multiViewUrls() {
+			return state.multiViewUrls;
+		},
+
+		get hasMultiViews() {
+			return state.multiViewUrls !== null;
 		},
 
 		get modelUrl() {
@@ -105,6 +123,14 @@ function createPipelineStore() {
 			state.sourceImageUrl = url;
 		},
 
+		setMultiViews(views: MultiViewUrls) {
+			state.multiViewUrls = views;
+		},
+
+		clearMultiViews() {
+			state.multiViewUrls = null;
+		},
+
 		setModel(url: string) {
 			state.modelUrl = url;
 			state.step = 'complete';
@@ -140,6 +166,7 @@ function createPipelineStore() {
 				progress: 0,
 				logs: [],
 				sourceImageUrl: null,
+				multiViewUrls: null,
 				modelUrl: null,
 				optimizedModelUrl: null,
 				optimizationOptions: { polycount: 30000, topology: 'triangle' },

@@ -2,6 +2,7 @@
 import ImagePreview from '$lib/components/ImagePreview.svelte';
 import ImageUpload from '$lib/components/ImageUpload.svelte';
 import ModelViewer from '$lib/components/ModelViewer.svelte';
+import MultiViewPreview from '$lib/components/MultiViewPreview.svelte';
 import PromptInput from '$lib/components/PromptInput.svelte';
 import { Button } from '$lib/components/ui/button';
 import * as Card from '$lib/components/ui/card';
@@ -58,6 +59,33 @@ async function handlePromptGenerate(prompt: string) {
 		pipeline.setProgress(100, 'Image generated');
 	} catch (err) {
 		pipeline.setError(err instanceof Error ? err.message : 'Generation failed');
+	}
+}
+
+async function handleGenerateViews() {
+	if (!pipeline.sourceImageUrl) return;
+
+	pipeline.setStep('generating-views');
+	pipeline.setProgress(10, 'Generating 4 views...');
+
+	try {
+		const response = await fetch('/api/multi-view', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ imageUrl: pipeline.sourceImageUrl }),
+		});
+
+		if (!response.ok) {
+			const errorData = await response.json();
+			throw new Error(errorData.message || 'Multi-view generation failed');
+		}
+
+		const data = await response.json();
+		pipeline.setMultiViews(data.views);
+		pipeline.setStep('idle');
+		pipeline.setProgress(100, 'Views generated');
+	} catch (err) {
+		pipeline.setError(err instanceof Error ? err.message : 'Multi-view generation failed');
 	}
 }
 
@@ -128,6 +156,7 @@ async function handleOptimizeMesh() {
 }
 
 const hasSourceImage = $derived(!!pipeline.sourceImageUrl);
+const hasMultiViews = $derived(pipeline.hasMultiViews);
 const isProcessing = $derived(pipeline.isProcessing);
 const hasModel = $derived(!!pipeline.modelUrl);
 const hasOptimizedModel = $derived(!!pipeline.optimizedModelUrl);
@@ -159,7 +188,9 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 							{pipeline.step.replace(/-/g, ' ').toUpperCase()}
 						</p>
 						<Progress.Root value={pipeline.progress} class="w-full" />
-						{#if pipeline.step === 'generating-3d'}
+						{#if pipeline.step === 'generating-views'}
+							<p class="text-muted-foreground text-xs">Generating 4 views takes 20-40 seconds</p>
+						{:else if pipeline.step === 'generating-3d'}
 							<p class="text-muted-foreground text-xs">This typically takes 30-60 seconds</p>
 						{:else if pipeline.step === 'optimizing'}
 							<p class="text-muted-foreground text-xs">Mesh optimization takes 3-5 minutes</p>
@@ -216,11 +247,19 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 						</div>
 						<Button variant="outline" onclick={handleClear}>Start Over</Button>
 					</div>
-				{:else if hasSourceImage}
+				{:else if hasMultiViews && !hasModel}
+					<!-- Multi-View Preview State -->
+					<MultiViewPreview
+						views={pipeline.multiViewUrls!}
+						onGenerate3D={handleContinueTo3D}
+						onClear={handleClear}
+						{isProcessing}
+					/>
+				{:else if hasSourceImage && !hasMultiViews}
 					<!-- Image Preview State -->
 					<ImagePreview
 						imageUrl={pipeline.sourceImageUrl!}
-						onContinue={handleContinueTo3D}
+						onContinue={handleGenerateViews}
 						onClear={handleClear}
 						{isProcessing}
 					/>
@@ -257,7 +296,7 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 			</Card.Content>
 		</Card.Root>
 
-		<!-- 3D Viewer -->
+		<!-- Preview Panel -->
 		{#if hasOptimizedModel}
 			<!-- Comparison View -->
 			<div class="space-y-4">
@@ -278,23 +317,67 @@ const canOptimize = $derived(hasModel && pipeline.step === 'complete' && !hasOpt
 					</Card.Content>
 				</Card.Root>
 			</div>
-		{:else}
-			<!-- Single Viewer -->
+		{:else if hasModel}
+			<!-- 3D Model Viewer -->
 			<Card.Root class="p-6">
 				<Card.Header>
-					<Card.Title>3D Preview</Card.Title>
-					<Card.Description>
-						{#if pipeline.modelUrl}
-							Model loaded
-						{:else if pipeline.sourceImageUrl}
-							Source image ready - click "Generate 3D" to proceed
-						{:else}
-							Waiting for image...
-						{/if}
-					</Card.Description>
+					<Card.Title>3D Model</Card.Title>
+					<Card.Description>Model generated from multi-view images</Card.Description>
 				</Card.Header>
 				<Card.Content>
 					<ModelViewer modelUrl={pipeline.modelUrl ?? undefined} />
+				</Card.Content>
+			</Card.Root>
+		{:else if hasMultiViews}
+			<!-- Multi-View Grid Preview -->
+			<Card.Root class="p-6">
+				<Card.Header>
+					<Card.Title>Generated Views</Card.Title>
+					<Card.Description>4 views ready for 3D generation</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<div class="grid grid-cols-2 gap-2">
+						{#each ['front', 'right', 'back', 'left'] as view}
+							<div class="relative aspect-square overflow-hidden rounded-md">
+								<img
+									src={pipeline.multiViewUrls?.[view as keyof typeof pipeline.multiViewUrls]}
+									alt="{view} view"
+									class="h-full w-full object-cover"
+								/>
+								<span class="absolute bottom-1 left-1 rounded bg-black/60 px-2 py-0.5 text-xs capitalize text-white">
+									{view}
+								</span>
+							</div>
+						{/each}
+					</div>
+				</Card.Content>
+			</Card.Root>
+		{:else if hasSourceImage}
+			<!-- Source Image Preview -->
+			<Card.Root class="p-6">
+				<Card.Header>
+					<Card.Title>Source Image</Card.Title>
+					<Card.Description>Click "Generate Views" to create multi-view images</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<div class="aspect-square overflow-hidden rounded-md">
+						<img
+							src={pipeline.sourceImageUrl}
+							alt="Source"
+							class="h-full w-full object-cover"
+						/>
+					</div>
+				</Card.Content>
+			</Card.Root>
+		{:else}
+			<!-- Empty State -->
+			<Card.Root class="p-6">
+				<Card.Header>
+					<Card.Title>Preview</Card.Title>
+					<Card.Description>Upload or generate an image to start</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<ModelViewer />
 				</Card.Content>
 			</Card.Root>
 		{/if}

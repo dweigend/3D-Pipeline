@@ -40,17 +40,30 @@
 
 ---
 
-### Phase 3: Multi-View Generation
+### Phase 3: Multi-View Generation (v3)
 
-**Goal:** 4 consistent views for better 3D quality
+**Goal:** 6 consistent views with T-Pose support for optimal 3D reconstruction
 
-- [ ] `fal-client.ts`: `rotateImage()` function
-- [ ] `fal-client.ts`: `generateMultiViews()` function
-- [ ] `/api/multi-view`: New endpoint
-- [ ] `MultiViewPreview.svelte`: 4-view grid
-- [ ] `pipeline.svelte.ts`: `multiViewUrls` state
+**Done (v1 - Basic):**
+- [x] `fal-client.ts`: `generateMultiViews()` function (Flux LoRA)
+- [x] `/api/multi-view`: Basic endpoint
+- [x] `MultiViewPreview.svelte`: 4-view grid
+- [x] `pipeline.svelte.ts`: `multiViewUrls` state
 
-**Exit Criteria:** 4 consistent views generated from single image
+**TODO (v3 - Improved):**
+- [ ] Switch to Qwen Multiple Angles (Default) + Nano Banana Pro (Fallback)
+- [ ] `fal-client.ts`: `removeBackground()` (BiRefNet)
+- [ ] `fal-client.ts`: `analyzeImage()` (LLaVA-Next)
+- [ ] `fal-client.ts`: `regenerateView()` mit Model-Auswahl
+- [ ] `/api/remove-background`: Background Removal endpoint
+- [ ] `/api/analyze-image`: Bildanalyse endpoint
+- [ ] `/api/regenerate-view`: Einzelnen View neu generieren
+- [ ] 6 optimierte Winkel (0°, 45°, 90°, 180°, 270°, 315°) mit Elevation
+- [ ] T-Pose Prompt-Suffix für Character Generation
+- [ ] `MultiViewPreview.svelte`: 6-View Grid + Regenerate-Dropdown pro View
+- [ ] `pipeline.svelte.ts`: `imageDescription`, `viewHistory` State
+
+**Exit Criteria:** 6 konsistente Views, T-Pose, Regenerate-Option mit Model-Wahl
 
 ---
 
@@ -138,16 +151,19 @@ Issues and improvements discovered during development.
 
 ---
 
-## Cost per Asset (v2)
+## Cost per Asset (v3)
 
 | Step | Model | Price |
 |------|-------|-------|
 | Image Generation | GPT-Image 1.5 | $0.034 |
 | Image Edit (opt.) | GPT-Image Edit | $0.034 |
-| Multi-View (3x) | Qwen Rotation | $0.105 |
+| Background Removal | BiRefNet | ~$0.01 |
+| Image Analysis | LLaVA-Next | ~$0.01 |
+| Multi-View (6x) | Qwen Multiple Angles | ~$0.21 |
+| BG Cleanup (6x) | BiRefNet | ~$0.06 |
 | 3D Generation | Hunyuan3D + Views | $0.825 |
 | Remeshing | Meshy v5 | $0.20 |
 | Segmentation | Hunyuan-Part | $0.04 |
-| **Total** | | **~$1.24** |
+| **Total** | | **~$1.42** |
 
 *Updated: 2026-01-13*

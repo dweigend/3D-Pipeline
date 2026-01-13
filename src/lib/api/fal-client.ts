@@ -195,6 +195,98 @@ export async function editImageGPT(
 	return result.data as GPTImageOutput;
 }
 
+// Multi-View types for Flux 2 LoRA Multiple Angles
+export interface MultiViewInput {
+	image_urls: string[];
+	horizontal_angle?: number;
+	vertical_angle?: number;
+	zoom?: number;
+	image_size?: { width: number; height: number };
+	guidance_scale?: number;
+	num_inference_steps?: number;
+	output_format?: 'png' | 'jpeg' | 'webp';
+}
+
+export interface MultiViewImage {
+	url: string;
+	content_type?: string;
+	width?: number;
+	height?: number;
+}
+
+export interface MultiViewOutput {
+	images: MultiViewImage[];
+	seed: number;
+}
+
+export interface MultiViewUrls {
+	front: string;
+	right: string;
+	back: string;
+	left: string;
+}
+
+/** Rotation angles for 4-view generation */
+const VIEW_ANGLES = {
+	front: 0,
+	right: 90,
+	back: 180,
+	left: 270,
+} as const;
+
+/**
+ * Generate a single rotated view using Flux 2 LoRA Multiple Angles
+ */
+async function generateRotatedView(
+	imageUrl: string,
+	angle: number,
+	onProgress?: ProgressCallback
+): Promise<string> {
+	ensureFalConfig();
+	const result = await fal.subscribe('fal-ai/flux-2-lora-gallery/multiple-angles', {
+		input: {
+			image_urls: [imageUrl],
+			horizontal_angle: angle,
+			vertical_angle: 0,
+			zoom: 5,
+			image_size: { width: 1024, height: 1024 },
+			guidance_scale: 2.5,
+			num_inference_steps: 40,
+			output_format: 'png',
+		} satisfies MultiViewInput,
+		logs: true,
+		onQueueUpdate: (update: QueueUpdate) => {
+			if (onProgress) {
+				const logs = update.logs?.map((l: { message: string }) => l.message) ?? [];
+				onProgress(update.status as QueueStatus, logs);
+			}
+		},
+	});
+
+	const data = result.data as MultiViewOutput;
+	return data.images[0].url;
+}
+
+/**
+ * Generate 4 views (front, right, back, left) from a single image
+ * Uses Flux 2 LoRA Multiple Angles for parametric rotation
+ */
+export async function generateMultiViews(
+	imageUrl: string,
+	options: {
+		onProgress?: ProgressCallback;
+	} = {}
+): Promise<MultiViewUrls> {
+	const [front, right, back, left] = await Promise.all([
+		generateRotatedView(imageUrl, VIEW_ANGLES.front, options.onProgress),
+		generateRotatedView(imageUrl, VIEW_ANGLES.right),
+		generateRotatedView(imageUrl, VIEW_ANGLES.back),
+		generateRotatedView(imageUrl, VIEW_ANGLES.left),
+	]);
+
+	return { front, right, back, left };
+}
+
 /**
  * Optimize mesh using Meshy v5 Remesh
  * @param modelUrl - URL of the source 3D model (GLB/OBJ/FBX)

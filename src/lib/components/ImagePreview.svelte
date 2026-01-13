@@ -8,10 +8,18 @@ interface Props {
 	onContinue: () => void;
 	onClear: () => void;
 	isProcessing?: boolean;
+	buttonText?: string;
 	class?: string;
 }
 
-const { imageUrl, onContinue, onClear, isProcessing = false, class: className }: Props = $props();
+const {
+	imageUrl,
+	onContinue,
+	onClear,
+	isProcessing = false,
+	buttonText = 'Generate Views',
+	class: className,
+}: Props = $props();
 </script>
 
 <Card.Root data-slot="image-preview" class={cn('overflow-hidden', className)}>
@@ -22,7 +30,7 @@ const { imageUrl, onContinue, onClear, isProcessing = false, class: className }:
 
 		<div class="mt-4 flex gap-2">
 			<Button data-variant="pipeline" class="flex-1" onclick={onContinue} disabled={isProcessing}>
-				{isProcessing ? 'Processing...' : 'Generate 3D Model'}
+				{isProcessing ? 'Processing...' : buttonText}
 			</Button>
 			<Button variant="outline" onclick={onClear} disabled={isProcessing}>Clear</Button>
 		</div>

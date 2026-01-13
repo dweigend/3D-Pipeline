@@ -1,74 +1,95 @@
 # Session Handover
 
-## Next Session: Phase 2 - Edit UI
+## Next Session: Phase 3 v3 - Multi-View Refactor
 
-**Focus:** ImageEditor Component + Edit State
+**Focus:** Verbesserte Multi-View Generation mit Qwen, Nano Banana Pro Fallback, T-Pose, 6 Views
 
 ---
 
 ## Last Session Summary
 
-- ✅ Fixed `output_format` casing bug (PNG → png)
-- ✅ GPT-Image 1.5 generation tested & working
-- ✅ Browser testing with Chrome Extension established
-- ✅ Updated WORKFLOW.md, CLAUDE.md with browser test standard
+- ✅ Phase 3 v1 implementiert (Flux LoRA Multiple Angles)
+- ❌ Problem: Inkonsistente Details (Brille fehlt), grüner Hintergrund
+- ✅ Recherche durchgeführt (User Reviews, optimale Winkel, T-Pose)
+- ✅ Plan v3 erstellt mit Verbesserungen
 
 ---
 
-## Open Items
+## Erkannte Probleme
 
-- [ ] `ImageEditor.svelte`: Edit UI component
-- [ ] `pipeline.svelte.ts`: Edit state + history
-
----
-
-## Changed Files
-
-| File | Change |
-|------|--------|
-| `src/lib/api/fal-client.ts` | Fix output_format: PNG → png |
-| `dev/WORKFLOW.md` | Added browser test standard |
-| `CLAUDE.md` | Added browser testing section |
-| `dev/PLAN.md` | Marked output_format fix as done |
+1. **Grüner Hintergrund** - Flux LoRA hat keine Background-Kontrolle
+2. **Inkonsistente Details** - Brille fehlt, Proportionen variieren
+3. **Nur 4 Views** - 6 Views mit 45° Winkeln sind besser für 3D
+4. **Keine T-Pose** - Characters ohne T-Pose schwerer zu rekonstruieren
 
 ---
 
-## Context for Next Session
+## Nächste Tasks
 
-### API Endpoints Ready
+### 1. fal-client.ts erweitern
 
-**Generate:** `POST /api/generate`
 ```typescript
-// Request
-{ type: 'text', prompt: string }
+// NEU
+removeBackground(imageUrl)      // BiRefNet
+analyzeImage(imageUrl, prompt)  // LLaVA-Next
+regenerateView(imageUrl, desc, view, model)
+generateViewNanoBanana(imageUrl, prompt)
 
-// Response
-{ success: true, imageUrl: string }
+// UPDATE
+generateMultiViews() → Qwen statt Flux, 6 Views
 ```
 
-**Edit:** `POST /api/edit-image`
-```typescript
-// Request
-{ prompt: string, imageUrl: string }
+### 2. Neue API Routes
 
-// Response
-{ success: true, imageUrl: string }
-```
+- `/api/remove-background` - BiRefNet
+- `/api/analyze-image` - LLaVA-Next
+- `/api/regenerate-view` - Einzelner View mit Model-Wahl
 
-### Key Implementation Details
+### 3. UI Updates
 
-- `background: 'opaque'` enforces white background
-- Auto-appended prompt suffix for 3D-optimized images
-- `input_fidelity: 'high'` preserves original structure during edits
-- `output_format: 'png'` (lowercase!)
+- 6-View Grid (2x3)
+- Regenerate-Dropdown pro View: Qwen / Nano Banana Pro
+- T-Pose Option bei Bild-Generation
 
 ---
 
-## Next Steps
+## Optimierte View-Winkel
 
-1. Create `ImageEditor.svelte` with edit prompt input
-2. Add `editHistory` state to `pipeline.svelte.ts`
-3. Wire up edit UI in `+page.svelte`
+```typescript
+const OPTIMAL_VIEWS = [
+  { name: 'front', azimuth: 0, elevation: 15 },
+  { name: 'front-right', azimuth: 45, elevation: 15 },
+  { name: 'right', azimuth: 90, elevation: 15 },
+  { name: 'back', azimuth: 180, elevation: 15 },
+  { name: 'left', azimuth: 270, elevation: 15 },
+  { name: 'front-left', azimuth: 315, elevation: 15 },
+];
+```
+
+---
+
+## Models
+
+| Model | Endpoint | Rolle |
+|-------|----------|-------|
+| Qwen Multiple Angles | `fal-ai/qwen-image-edit-2511-multiple-angles` | Default Multi-View |
+| Nano Banana Pro Edit | `fal-ai/nano-banana-pro/edit` | Fallback Multi-View |
+| LLaVA-Next | `fal-ai/llava-next` | Bildanalyse |
+| BiRefNet | `fal-ai/birefnet` | Background Removal |
+
+---
+
+## Pipeline Flow
+
+```
+Original → BiRefNet → LLaVA → Qwen/Nano (6x) → BiRefNet (6x) → Output
+```
+
+---
+
+## Detaillierter Plan
+
+Siehe: `~/.claude/plans/encapsulated-churning-axolotl.md`
 
 ---
 
