@@ -28,10 +28,10 @@
 
 **Goal:** GPT-Image 1.5 for better quality + edit functionality
 
-- [ ] `fal-client.ts`: `generateImageGPT()` function
-- [ ] `fal-client.ts`: `editImageGPT()` function
-- [ ] `/api/generate`: Switch to GPT-Image 1.5
-- [ ] `/api/edit-image`: New edit endpoint
+- [x] `fal-client.ts`: `generateImageGPT()` function
+- [x] `fal-client.ts`: `editImageGPT()` function
+- [x] `/api/generate`: Switch to GPT-Image 1.5
+- [x] `/api/edit-image`: New edit endpoint
 - [ ] `ImageEditor.svelte`: Edit UI component
 - [ ] `pipeline.svelte.ts`: Edit state + history
 

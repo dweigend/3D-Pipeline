@@ -1,25 +1,22 @@
 # Session Handover
 
-## Next Session: Phase 2 - Enhanced Image Pipeline
+## Next Session: Phase 2 - Edit UI
 
-**Focus:** GPT-Image 1.5 Integration
+**Focus:** ImageEditor Component + Edit State
 
 ---
 
 ## Last Session Summary
 
-- ✅ Biome migration (replaced ESLint + Prettier)
-- ✅ Project setup standardized
-- ✅ Documentation restructured
+- ✅ GPT-Image 1.5 integration (`generateImageGPT()`)
+- ✅ Edit function (`editImageGPT()`)
+- ✅ `/api/generate` switched to GPT-Image 1.5
+- ✅ `/api/edit-image` endpoint created
 
 ---
 
 ## Open Items
 
-- [ ] `fal-client.ts`: `generateImageGPT()` function
-- [ ] `fal-client.ts`: `editImageGPT()` function
-- [ ] `/api/generate`: Switch to GPT-Image 1.5
-- [ ] `/api/edit-image`: New edit endpoint
 - [ ] `ImageEditor.svelte`: Edit UI component
 - [ ] `pipeline.svelte.ts`: Edit state + history
 
@@ -29,55 +26,48 @@
 
 | File | Change |
 |------|--------|
-| `package.json` | Biome instead of ESLint/Prettier |
-| `biome.json` | New config |
-| `CLAUDE.md` | Updated commands |
-| `dev/WORKFLOW.md` | Rewritten |
-| `dev/PLAN.md` | Phase structure |
-| `.claude/rules/typescript.md` | New |
-| `.claude/commands/start.md` | New |
+| `src/lib/api/fal-client.ts` | +GPT-Image types, +generateImageGPT(), +editImageGPT() |
+| `src/lib/index.ts` | Updated exports |
+| `src/routes/api/generate/+server.ts` | FLUX → GPT-Image 1.5 |
+| `src/routes/api/edit-image/+server.ts` | **New** |
 
 ---
 
 ## Context for Next Session
 
-### GPT-Image 1.5 API
+### API Endpoints Ready
 
-**Generation endpoint:** `fal-ai/gpt-image-1.5`
+**Generate:** `POST /api/generate`
 ```typescript
-{
-  prompt: string,
-  image_size: '1024x1024',
-  quality: 'medium',
-  background: 'opaque',  // Important: solid white
-  output_format: 'PNG'
-}
+// Request
+{ type: 'text', prompt: string }
+
+// Response
+{ success: true, imageUrl: string }
 ```
 
-**Edit endpoint:** `fal-ai/gpt-image-1.5/edit`
+**Edit:** `POST /api/edit-image`
 ```typescript
-{
-  prompt: string,
-  image_urls: [imageUrl],
-  input_fidelity: 'high',  // Keep original structure
-  output_format: 'PNG'
-}
+// Request
+{ prompt: string, imageUrl: string }
+
+// Response
+{ success: true, imageUrl: string }
 ```
 
-### Prompt Strategy
+### Key Implementation Details
 
-```typescript
-// For white background
-const fullPrompt = `${prompt}, isolated object on pure white background, product photography style`;
-```
+- `background: 'opaque'` enforces white background
+- Auto-appended prompt suffix for 3D-optimized images
+- `input_fidelity: 'high'` preserves original structure during edits
 
 ---
 
 ## Next Steps
 
-1. Read `dev/PLAN_SKETCH.md` for API details
-2. Implement `generateImageGPT()` in fal-client.ts
-3. Test generation with white background
+1. Create `ImageEditor.svelte` with edit prompt input
+2. Add `editHistory` state to `pipeline.svelte.ts`
+3. Wire up edit UI in `+page.svelte`
 
 ---
 
