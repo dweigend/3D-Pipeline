@@ -32,6 +32,7 @@
 - [x] `fal-client.ts`: `editImageGPT()` function
 - [x] `/api/generate`: Switch to GPT-Image 1.5
 - [x] `/api/edit-image`: New edit endpoint
+- [x] Fix `output_format` casing (PNG → png)
 - [ ] `ImageEditor.svelte`: Edit UI component
 - [ ] `pipeline.svelte.ts`: Edit state + history
 

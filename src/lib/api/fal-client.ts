@@ -104,7 +104,7 @@ export interface GPTImageInput {
 	image_size?: GPTImageSize;
 	quality?: GPTImageQuality;
 	background?: 'auto' | 'transparent' | 'opaque';
-	output_format?: 'JPEG' | 'PNG' | 'WebP';
+	output_format?: 'jpeg' | 'png' | 'webp';
 }
 
 export interface GPTImageEditInput {
@@ -113,7 +113,7 @@ export interface GPTImageEditInput {
 	image_size?: 'auto' | GPTImageSize;
 	quality?: GPTImageQuality;
 	input_fidelity?: 'low' | 'high';
-	output_format?: 'JPEG' | 'PNG' | 'WebP';
+	output_format?: 'jpeg' | 'png' | 'webp';
 }
 
 export interface GPTImageOutput {
@@ -147,7 +147,7 @@ export async function generateImageGPT(
 			image_size: options.size ?? '1024x1024',
 			quality: options.quality ?? 'medium',
 			background: 'opaque',
-			output_format: 'PNG',
+			output_format: 'png',
 		} satisfies GPTImageInput,
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {
@@ -181,7 +181,7 @@ export async function editImageGPT(
 			image_size: '1024x1024',
 			quality: options.quality ?? 'medium',
 			input_fidelity: 'high',
-			output_format: 'PNG',
+			output_format: 'png',
 		} satisfies GPTImageEditInput,
 		logs: true,
 		onQueueUpdate: (update: QueueUpdate) => {

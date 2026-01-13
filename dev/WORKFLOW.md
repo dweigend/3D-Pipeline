@@ -81,6 +81,13 @@ bun check
 bun test
 ```
 
+**Browser Test (Standard):**
+Use Chrome Extension (claude-in-chrome) to test UI changes:
+1. Start dev server: `bun dev`
+2. Open app in Chrome via MCP tools
+3. Test user flows visually
+4. Check for errors in UI and console
+
 **Max iterations:** 3
 
 ---

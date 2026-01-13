@@ -13,6 +13,17 @@ bun format       # Biome format + fix
 bun test         # Run tests once
 ```
 
+## Browser Testing
+
+**Standard:** Test UI changes with Chrome Extension (claude-in-chrome MCP)
+
+```
+1. bun dev                           # Start server
+2. tabs_context_mcp + navigate       # Open localhost:5173
+3. Test user flows (click, input)    # Visual verification
+4. read_console_messages             # Check for errors
+```
+
 ## Pipeline
 
 ```

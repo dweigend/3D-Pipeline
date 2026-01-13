@@ -8,10 +8,10 @@
 
 ## Last Session Summary
 
-- ✅ GPT-Image 1.5 integration (`generateImageGPT()`)
-- ✅ Edit function (`editImageGPT()`)
-- ✅ `/api/generate` switched to GPT-Image 1.5
-- ✅ `/api/edit-image` endpoint created
+- ✅ Fixed `output_format` casing bug (PNG → png)
+- ✅ GPT-Image 1.5 generation tested & working
+- ✅ Browser testing with Chrome Extension established
+- ✅ Updated WORKFLOW.md, CLAUDE.md with browser test standard
 
 ---
 
@@ -26,10 +26,10 @@
 
 | File | Change |
 |------|--------|
-| `src/lib/api/fal-client.ts` | +GPT-Image types, +generateImageGPT(), +editImageGPT() |
-| `src/lib/index.ts` | Updated exports |
-| `src/routes/api/generate/+server.ts` | FLUX → GPT-Image 1.5 |
-| `src/routes/api/edit-image/+server.ts` | **New** |
+| `src/lib/api/fal-client.ts` | Fix output_format: PNG → png |
+| `dev/WORKFLOW.md` | Added browser test standard |
+| `CLAUDE.md` | Added browser testing section |
+| `dev/PLAN.md` | Marked output_format fix as done |
 
 ---
 
@@ -60,6 +60,7 @@
 - `background: 'opaque'` enforces white background
 - Auto-appended prompt suffix for 3D-optimized images
 - `input_fidelity: 'high'` preserves original structure during edits
+- `output_format: 'png'` (lowercase!)
 
 ---
 
