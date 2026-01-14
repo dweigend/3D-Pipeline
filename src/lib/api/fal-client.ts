@@ -184,12 +184,9 @@ export interface GPTImageOutput {
 	}>;
 }
 
-/** Suffix for 3D-optimized white background images */
-const WHITE_BG_SUFFIX = ', isolated object on pure white background, product photography style';
-
 /**
  * Generate image from text prompt using GPT-Image 1.5
- * Optimized for 3D reconstruction with solid white background
+ * Prompt should include all style/suffix from PromptBuilder
  */
 export async function generateImageGPT(
 	prompt: string,
@@ -202,7 +199,7 @@ export async function generateImageGPT(
 	ensureFalConfig();
 	const result = await fal.subscribe('fal-ai/gpt-image-1.5', {
 		input: {
-			prompt: prompt + WHITE_BG_SUFFIX,
+			prompt,
 			image_size: options.size ?? '1024x1024',
 			quality: options.quality ?? 'medium',
 			background: 'opaque',
@@ -222,24 +219,30 @@ export async function generateImageGPT(
 
 /**
  * Edit an existing image using GPT-Image 1.5 Edit
- * Maintains white background and original structure
+ * Supports multiple reference images for style consistency
+ * First image = composition reference, additional = style references
  */
 export async function editImageGPT(
 	prompt: string,
-	imageUrl: string,
+	imageUrls: string | string[],
 	options: {
 		quality?: GPTImageQuality;
+		inputFidelity?: 'low' | 'high';
 		onProgress?: ProgressCallback;
 	} = {}
 ): Promise<GPTImageOutput> {
 	ensureFalConfig();
+
+	// Normalize to array
+	const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
+
 	const result = await fal.subscribe('fal-ai/gpt-image-1.5/edit', {
 		input: {
-			prompt: `${prompt}, maintain white background`,
-			image_urls: [imageUrl],
+			prompt,
+			image_urls: urls,
 			image_size: '1024x1024',
 			quality: options.quality ?? 'medium',
-			input_fidelity: 'high',
+			input_fidelity: options.inputFidelity ?? 'high',
 			output_format: 'png',
 		} satisfies GPTImageEditInput,
 		logs: true,

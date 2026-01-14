@@ -168,3 +168,75 @@
 [data-slot="image-preview"]:hover img {
 	@apply scale-[1.02];
 }
+
+/* PromptBuilder - Reference Images */
+[data-slot="reference-images"] [data-slot="image-dropzone"] {
+	@apply border-input bg-muted/30 rounded-lg border-2 border-dashed p-4 transition-all;
+}
+
+[data-slot="reference-images"] [data-slot="image-dropzone"][data-dragging="true"] {
+	@apply border-accent bg-accent/10;
+}
+
+[data-slot="image-thumb"] {
+	@apply relative h-16 w-16 overflow-hidden rounded-lg;
+}
+
+[data-slot="image-thumb"] img {
+	@apply h-full w-full object-cover;
+}
+
+[data-slot="remove-btn"] {
+	@apply bg-destructive text-destructive-foreground absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full text-xs;
+}
+
+[data-slot="remove-btn"]:hover {
+	@apply bg-destructive/80;
+}
+
+[data-slot="add-image-btn"] {
+	@apply border-input bg-background hover:border-accent hover:bg-accent/5 flex h-16 w-16 flex-col items-center justify-center rounded-lg border-2 border-dashed transition-all;
+}
+
+/* PromptBuilder - Morphological Box (Table Grid) */
+[data-slot="morph-box"] {
+	@apply border-border overflow-hidden rounded-lg border;
+}
+
+[data-slot="morph-row"] {
+	@apply border-border grid grid-cols-[120px_1fr] border-b last:border-b-0;
+}
+
+[data-slot="morph-label"] {
+	@apply border-border bg-muted/50 text-foreground flex items-center gap-1.5 border-r px-3 py-3 text-sm font-medium;
+}
+
+[data-slot="morph-options"] {
+	@apply bg-background grid grid-cols-4 gap-0;
+}
+
+[data-slot="morph-option"] {
+	@apply border-border bg-background border-r px-3 py-3 text-center text-sm transition-all last:border-r-0;
+}
+
+[data-slot="morph-option"]:hover:not(:disabled) {
+	@apply bg-accent/10;
+}
+
+[data-slot="morph-option"][data-selected="true"] {
+	@apply bg-accent text-accent-foreground font-medium;
+}
+
+[data-slot="morph-option"]:disabled {
+	@apply cursor-not-allowed opacity-50;
+}
+
+/* Empty cell placeholder for uneven rows */
+[data-slot="morph-empty"] {
+	@apply border-border border-r last:border-r-0;
+}
+
+/* PromptBuilder - Preview */
+[data-slot="prompt-preview"] {
+	@apply bg-muted/50 rounded-lg p-3;
+}

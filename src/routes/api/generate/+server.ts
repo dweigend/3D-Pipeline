@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { generateImageGPT } from '$lib/api/fal-client';
+import { editImageGPT, generateImageGPT } from '$lib/api/fal-client';
 import type { RequestHandler } from './$types';
 
 interface TextToImageRequest {
@@ -12,7 +12,13 @@ interface ImageUploadRequest {
 	imageData: string;
 }
 
-type GenerateRequest = TextToImageRequest | ImageUploadRequest;
+interface EditWithReferencesRequest {
+	type: 'edit';
+	prompt: string;
+	imageUrls: string[];
+}
+
+type GenerateRequest = TextToImageRequest | ImageUploadRequest | EditWithReferencesRequest;
 
 const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -25,6 +31,14 @@ function validateBase64Image(dataUrl: string): boolean {
 	return ACCEPTED_MIME_TYPES.includes(mimeMatch[1]);
 }
 
+function isValidImageUrl(url: string): boolean {
+	// Accept base64 data URLs or http(s) URLs
+	if (url.startsWith('data:image/')) {
+		return validateBase64Image(url);
+	}
+	return url.startsWith('http://') || url.startsWith('https://');
+}
+
 export const POST: RequestHandler = async ({ request }) => {
 	const body = (await request.json()) as GenerateRequest;
 
@@ -33,6 +47,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	try {
+		// Type: text - Generate from prompt only
 		if (body.type === 'text') {
 			if (!body.prompt?.trim()) {
 				throw error(400, 'Prompt is required');
@@ -46,6 +61,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			});
 		}
 
+		// Type: upload - Just validate and return the image
 		if (body.type === 'upload') {
 			if (!body.imageData || !validateBase64Image(body.imageData)) {
 				throw error(400, 'Invalid image data. Accepted formats: JPG, PNG, WebP');
@@ -55,6 +71,31 @@ export const POST: RequestHandler = async ({ request }) => {
 			return json({
 				success: true,
 				imageUrl: body.imageData,
+			});
+		}
+
+		// Type: edit - Edit with reference images
+		if (body.type === 'edit') {
+			if (!body.prompt?.trim()) {
+				throw error(400, 'Prompt is required');
+			}
+
+			if (!body.imageUrls?.length) {
+				throw error(400, 'At least one reference image is required');
+			}
+
+			// Validate all image URLs
+			for (const url of body.imageUrls) {
+				if (!isValidImageUrl(url)) {
+					throw error(400, 'Invalid image URL format');
+				}
+			}
+
+			const result = await editImageGPT(body.prompt.trim(), body.imageUrls);
+
+			return json({
+				success: true,
+				imageUrl: result.images[0].url,
 			});
 		}
 

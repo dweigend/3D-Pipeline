@@ -1,21 +1,17 @@
 <script lang="ts">
 import ActivityLog from '$lib/components/ActivityLog.svelte';
 import ImagePreview from '$lib/components/ImagePreview.svelte';
-import ImageUpload from '$lib/components/ImageUpload.svelte';
 import ModelViewer from '$lib/components/ModelViewer.svelte';
 import MultiViewPreview from '$lib/components/MultiViewPreview.svelte';
-import PromptInput from '$lib/components/PromptInput.svelte';
+import PromptBuilder from '$lib/components/PromptBuilder.svelte';
 import SegmentViewer from '$lib/components/SegmentViewer.svelte';
 import { Button } from '$lib/components/ui/button';
 import * as Card from '$lib/components/ui/card';
 import * as Progress from '$lib/components/ui/progress';
 import * as Slider from '$lib/components/ui/slider';
-import * as Tabs from '$lib/components/ui/tabs';
 import WorkflowProgress from '$lib/components/WorkflowProgress.svelte';
 import { type MultiViewModel, pipeline, type ViewId } from '$lib/stores/pipeline.svelte';
 
-// biome-ignore lint/style/useConst: $state requires let for reassignment
-let activeTab = $state('upload');
 // biome-ignore lint/style/useConst: $state requires let for reassignment
 let showOptimizeOptions = $state(false);
 // biome-ignore lint/style/useConst: $state requires let for reassignment
@@ -23,7 +19,10 @@ let polycountValue = $state<number[]>([30000]);
 // biome-ignore lint/style/useConst: $state requires let for reassignment
 let regeneratingViewId = $state<ViewId | null>(null);
 
-type GenerateRequest = { type: 'upload'; imageData: string } | { type: 'text'; prompt: string };
+type GenerateRequest =
+	| { type: 'upload'; imageData: string }
+	| { type: 'text'; prompt: string }
+	| { type: 'edit'; prompt: string; imageUrls: string[] };
 
 async function callGenerateApi(request: GenerateRequest): Promise<string> {
 	const response = await fetch('/api/generate', {
@@ -41,26 +40,30 @@ async function callGenerateApi(request: GenerateRequest): Promise<string> {
 	return data.imageUrl;
 }
 
-async function handleImageSelected(imageData: string) {
-	pipeline.setStep('uploading');
-	pipeline.setProgress(10, 'Processing image...');
-
-	try {
-		const imageUrl = await callGenerateApi({ type: 'upload', imageData });
-		pipeline.setSourceImage(imageUrl);
-		pipeline.setStep('idle');
-		pipeline.setProgress(100, 'Image ready');
-	} catch (err) {
-		pipeline.setError(err instanceof Error ? err.message : 'Upload failed');
-	}
-}
-
-async function handlePromptGenerate(prompt: string) {
+async function handlePromptBuilderGenerate(data: { prompt: string; imageUrls?: string[] }) {
 	pipeline.setStep('generating-image');
-	pipeline.setProgress(10, 'Generating image from prompt...');
+
+	const hasImages = data.imageUrls && data.imageUrls.length > 0;
+	pipeline.setProgress(
+		10,
+		hasImages ? 'Generating with style reference...' : 'Generating image...'
+	);
 
 	try {
-		const imageUrl = await callGenerateApi({ type: 'text', prompt });
+		let imageUrl: string;
+
+		if (hasImages) {
+			// Use edit endpoint with reference images
+			imageUrl = await callGenerateApi({
+				type: 'edit',
+				prompt: data.prompt,
+				imageUrls: data.imageUrls!,
+			});
+		} else {
+			// Use generate endpoint (prompt only)
+			imageUrl = await callGenerateApi({ type: 'text', prompt: data.prompt });
+		}
+
 		pipeline.setSourceImage(imageUrl);
 		pipeline.setStep('idle');
 		pipeline.setProgress(100, 'Image generated');
@@ -363,22 +366,11 @@ const canSegment = $derived(
 						{isProcessing}
 					/>
 				{:else}
-					<!-- Input State -->
-					<Tabs.Root value={activeTab} onValueChange={(v) => (activeTab = v)}>
-						<Tabs.List class="grid w-full grid-cols-2">
-							<Tabs.Trigger value="upload">Upload Image</Tabs.Trigger>
-							<Tabs.Trigger value="generate">Generate from Text</Tabs.Trigger>
-						</Tabs.List>
-						<Tabs.Content value="upload" class="mt-4">
-							<ImageUpload
-								onImageSelected={handleImageSelected}
-								onError={(msg) => pipeline.setError(msg)}
-							/>
-						</Tabs.Content>
-						<Tabs.Content value="generate" class="mt-4">
-							<PromptInput onGenerate={handlePromptGenerate} />
-						</Tabs.Content>
-					</Tabs.Root>
+					<!-- Input State - Prompt Builder -->
+					<PromptBuilder
+						onGenerate={handlePromptBuilderGenerate}
+						disabled={isProcessing}
+					/>
 				{/if}
 
 				{#if pipeline.error}
