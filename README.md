@@ -1,38 +1,70 @@
-# sv
+# 3D Asset Pipeline
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+> AI-powered 3D asset generation — from text or image to game-ready GLB
 
-## Creating a project
+## About
 
-If you're seeing this, you've probably already done this step. Congrats!
+This pipeline simplifies 3D asset creation by combining multiple AI models into a streamlined workflow. No need to wrestle with ComfyUI node graphs or complex toolchains — just describe what you want or upload a reference image, and get consistent, production-ready assets.
 
-```sh
-# create a new project in the current directory
-npx sv create
+**Current status:** Cloud-based version using [fal.ai](https://fal.ai) APIs (Hunyuan3D-v3, Meshy v5, GPT-Image 1.5). The pipeline handles image generation, 3D conversion, mesh optimization, and WebXR preview — all from a single interface.
 
-# create a new project in my-app
-npx sv create my-app
+**Why?** Creating 3D assets for games, VR, and AR typically requires juggling multiple tools, inconsistent outputs, and steep learning curves. This project aims to make the process as simple as "prompt → asset" while maintaining quality and consistency across your entire asset library.
+
+## Features
+
+- 🖼️ **Text-to-Image** — Generate concept art with GPT-Image 1.5
+- 🎨 **Image-to-Image** — Edit and refine with inpainting
+- 🧊 **Image-to-3D** — Convert to 3D mesh via Hunyuan3D-v3
+- ⚡ **Mesh Optimization** — Remesh & optimize with Meshy v5
+- 🥽 **WebXR Preview** — View models in VR (Meta Quest)
+- 🔧 **Prompt Builder** — Structured prompt creation with morphological box
+
+## Tech Stack
+
+| | |
+|---|---|
+| 🧡 **SvelteKit 5** | Frontend framework |
+| 🎨 **Tailwind v4** | OKLCH-based styling |
+| 🔷 **Three.js + Threlte** | 3D rendering & WebXR |
+| ☁️ **fal.ai** | AI model inference |
+| 🏃 **Bun** | Runtime & package manager |
+
+## Quick Start
+
+**Prerequisites:** [Bun](https://bun.sh) ≥1.0, [fal.ai API Key](https://fal.ai/dashboard/keys)
+
+```bash
+git clone https://github.com/dweigend/3D-Pipeline.git
+cd 3D-Pipeline/bun_pipeline
+cp .env.example .env       # Add your FAL_KEY
+bun install
+bun dev                    # → localhost:5173
 ```
 
-## Developing
+## Project Structure
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+```
+src/
+├── lib/
+│   ├── api/            # fal.ai SDK wrapper
+│   ├── components/     # UI + 3D viewers
+│   └── stores/         # State management (Svelte 5 runes)
+├── routes/
+│   ├── api/            # Server endpoints (FAL_KEY protected)
+│   └── vr/             # WebXR viewer
+└── app.css             # Global styles (OKLCH theme)
 ```
 
-## Building
+## Roadmap
 
-To create a production version of your app:
+- 🖥️ **Local GPU Mode** — Run inference on your own hardware
+- 🎛️ **Model Selection** — Choose models per generation step
+- 📚 **Asset Library** — Organize, tag, and search your assets
+- 🔄 **Workflow Manager** — Save and reuse custom pipelines
+- 🤖 **Batch Automation** — Generate multiple assets from a single theme
+- 🎮 **Asset Sets** — Create complete asset collections for games
+- 🧠 **Multimodal AI** — Smart prompt generation & output analysis
 
-```sh
-npm run build
-```
+## License
 
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+MIT

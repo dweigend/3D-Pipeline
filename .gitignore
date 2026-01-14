@@ -21,3 +21,26 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Generated Assets & Outputs
+/outputs/
+/generated/
+/assets/generated/
+*.glb
+*.gltf
+*.obj
+*.fbx
+*.stl
+*.ply
+*.usdz
+
+# Generated Images
+/generated-images/
+
+# Temporary/Cache
+/tmp/
+/.cache/
+
+# Large files
+*.zip
+*.tar.gz
