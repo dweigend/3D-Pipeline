@@ -6,18 +6,20 @@
 
 This pipeline simplifies 3D asset creation by combining multiple AI models into a streamlined workflow. No need to wrestle with ComfyUI node graphs or complex toolchains — just describe what you want or upload a reference image, and get consistent, production-ready assets.
 
-**Current status:** Cloud-based version using [fal.ai](https://fal.ai) APIs (Hunyuan3D-v3, Meshy v5, GPT-Image 1.5). The pipeline handles image generation, 3D conversion, mesh optimization, and WebXR preview — all from a single interface.
+**Current status:** Cloud-based version using [fal.ai](https://fal.ai) APIs. The pipeline handles image generation, multi-view synthesis, 3D conversion, mesh segmentation, and optimization — all from a single interface with WebXR preview.
 
 **Why?** Creating 3D assets for games, VR, and AR typically requires juggling multiple tools, inconsistent outputs, and steep learning curves. This project aims to make the process as simple as "prompt → asset" while maintaining quality and consistency across your entire asset library.
 
 ## Features
 
-- 🖼️ **Text-to-Image** — Generate concept art with GPT-Image 1.5
-- 🎨 **Image-to-Image** — Edit and refine with inpainting
-- 🧊 **Image-to-3D** — Convert to 3D mesh via Hunyuan3D-v3
-- ⚡ **Mesh Optimization** — Remesh & optimize with Meshy v5
+- 🖼️ **Text-to-Image** — Generate concept art (GPT-Image 1.5)
+- 🎨 **Image Editing** — Refine with inpainting (GPT-Image 1.5 Edit)
+- 🔧 **Prompt Builder** — Morphological box for structured prompts (Style, Lighting, Detail, Colors)
+- 🔄 **Multi-View Generation** — Generate back/left/right views (Qwen or Nano Banana selectable)
+- 🧊 **Image-to-3D** — Convert to 3D mesh with multi-view support (Hunyuan3D v3)
+- ✂️ **3D Segmentation** — Split models into parts with IoU scoring (Hunyuan-Part)
+- ⚡ **Mesh Optimization** — Remesh & optimize polycount (Meshy v5)
 - 🥽 **WebXR Preview** — View models in VR (Meta Quest)
-- 🔧 **Prompt Builder** — Structured prompt creation with morphological box
 
 ## Tech Stack
 
@@ -48,6 +50,7 @@ src/
 ├── lib/
 │   ├── api/            # fal.ai SDK wrapper
 │   ├── components/     # UI + 3D viewers
+│   ├── config/         # Prompt builder config
 │   └── stores/         # State management (Svelte 5 runes)
 ├── routes/
 │   ├── api/            # Server endpoints (FAL_KEY protected)

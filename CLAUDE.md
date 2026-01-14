@@ -27,14 +27,15 @@ bun test         # Run tests once
 ## Pipeline
 
 ```
-Image Upload/Generation → 3D Generation (Hunyuan3D) → Mesh Optimization (Meshy) → GLB Output → VR Viewer
+Image → Multi-View (Qwen/Nano Banana) → 3D (Hunyuan3D) → Segment (Hunyuan-Part) → Remesh (Meshy) → VR
 ```
 
 ## Architecture
 
 ```
-src/lib/api/fal-client.ts         → fal.ai SDK wrapper
+src/lib/api/fal-client.ts         → fal.ai SDK wrapper (all 7 models)
 src/lib/components/               → UI components (shadcn-svelte)
+src/lib/config/prompt-builder.ts  → Morphological box config
 src/lib/stores/pipeline.svelte.ts → Central state (Svelte 5 runes)
 src/routes/api/                   → Server routes (FAL_KEY protected)
 src/routes/+page.svelte           → Main UI
@@ -58,16 +59,23 @@ app.css                           → OKLCH theme + custom styles
 | Model | Use | Endpoint |
 |-------|-----|----------|
 | GPT-Image 1.5 | Text → Image | `fal-ai/gpt-image-1.5` |
-| GPT-Image Edit | Image → Image | `fal-ai/gpt-image-1.5/edit` |
-| Hunyuan3D-v3 | Image → 3D | `fal-ai/hunyuan3d-v3/image-to-3d` |
+| GPT-Image Edit | Image editing | `fal-ai/gpt-image-1.5/edit` |
+| Qwen Multi-Angles | Multi-view | `fal-ai/qwen-image-edit-2511-multiple-angles` |
+| Nano Banana Pro | Multi-view | `fal-ai/nano-banana-pro/edit` |
+| Hunyuan3D v3 | Image → 3D | `fal-ai/hunyuan3d-v3/image-to-3d` |
+| Hunyuan-Part | 3D Segmentation | `fal-ai/hunyuan-part` |
 | Meshy v5 | Mesh optimization | `fal-ai/meshy/v5/remesh` |
 
 ## API Routes
 
 | Route | Method | Purpose |
 |-------|--------|---------|
-| `/api/generate` | POST | Image generation |
-| `/api/generate-3d` | POST | Hunyuan3D image-to-3D |
+| `/api/generate` | POST | Image generation (GPT-Image 1.5) |
+| `/api/edit-image` | POST | Image editing (GPT-Image Edit) |
+| `/api/multi-view` | POST | Multi-view generation (Qwen/Nano Banana) |
+| `/api/regenerate-view` | POST | Regenerate single view |
+| `/api/generate-3d` | POST | Hunyuan3D v3 image-to-3D |
+| `/api/segment` | POST | Hunyuan-Part 3D segmentation |
 | `/api/remesh` | POST | Meshy v5 mesh optimization |
 | `/api/health` | GET | Health check |
 
@@ -84,4 +92,4 @@ app.css                           → OKLCH theme + custom styles
 2. Follow `dev/WORKFLOW.md`
 3. Update `dev/HANDOVER.md` at end
 
-*Updated: 2026-01-13*
+*Updated: 2026-01-14*
