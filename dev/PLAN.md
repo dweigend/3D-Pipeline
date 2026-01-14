@@ -85,16 +85,53 @@
 
 ---
 
-### Phase 5: Asset Database
+### Phase 5: Asset Database (Extended)
 
-**Goal:** Persist assets locally
+**Goal:** Complete asset management with sessions, templates, projects, and filtering
 
-- [ ] `asset-store.ts`: CRUD service
-- [ ] `/api/assets`: REST endpoints
-- [ ] `AssetBrowser.svelte`: Gallery UI
-- [ ] `AssetCard.svelte`: Preview card
+#### 5.1 Data Model & Storage
+- [ ] `types/asset-types.ts`: TypeScript interfaces (Project, Session, Template, GeneratedFile)
+- [ ] `services/asset-store.ts`: CRUD service with file-based JSON storage
+- [ ] `/api/sessions`: Session CRUD endpoints
+- [ ] `/api/projects`: Project CRUD endpoints
+- [ ] `/api/templates`: Reference Template endpoints
+- [ ] File structure in `static/data/`
 
-**Exit Criteria:** Assets saved and retrievable
+#### 5.2 Generation Sessions
+- [ ] `GenerationSession` interface: Speichert kompletten Durchlauf
+- [ ] Alle Generierungen werden gespeichert (nichts gelöscht)
+- [ ] `finals` Objekt zeigt nur finale Versionen
+- [ ] Auto-Save während Pipeline-Durchlauf
+- [ ] `pipeline.svelte.ts`: `currentSessionId` state
+
+#### 5.3 Reference Templates
+- [ ] `ReferenceTemplate` interface: Bild + Prompt für Konsistenz
+- [ ] `TemplateManager.svelte`: Templates verwalten
+- [ ] `TemplateSelector.svelte`: Template beim Start auswählen
+- [ ] Integration in `/api/generate`: Template-Bild als Referenz
+- [ ] GPT-Image Edit mit Referenz-Bildern
+
+#### 5.4 Projects & Organization
+- [ ] `Project` interface: Gruppiert Sessions
+- [ ] `ProjectSelector.svelte`: Projekt-Auswahl
+- [ ] Session-zu-Projekt Zuordnung
+
+#### 5.5 Filter & Labels
+- [ ] `FilterBar.svelte`: Filter nach Labels, Status, Projekt, Datum
+- [ ] Label-System: User-definierte Tags pro Session
+- [ ] Search-Index in `sessions/index.json`
+
+#### 5.6 Asset Browser UI
+- [ ] `AssetBrowser.svelte`: Haupt-Gallery mit Grid
+- [ ] `AssetCard.svelte`: Session-Vorschau (finale Version)
+- [ ] `AssetDetail.svelte`: Detail-Ansicht mit allen Versionen/History
+- [ ] `AssetGrid.svelte`: Responsive Grid-Layout
+
+**Exit Criteria:**
+- Sessions mit kompletter History werden gespeichert
+- Templates ermöglichen konsistente Generierungen
+- Filter/Labels/Projekte funktionieren
+- Nur finale Versionen in der Übersicht sichtbar
 
 ---
 

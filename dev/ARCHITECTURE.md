@@ -131,8 +131,18 @@ src/
 │   │   ├── ModelScene.svelte          # GLB loader component
 │   │   ├── SegmentViewer.svelte       # [NEW] Part visualization
 │   │   ├── VRViewer.svelte            # WebXR Meta Quest viewer
-│   │   ├── AssetBrowser.svelte        # [NEW] Asset gallery
-│   │   ├── AssetCard.svelte           # [NEW] Asset preview card
+│   │   ├── assets/                    # [NEW] Asset management components
+│   │   │   ├── AssetBrowser.svelte    # Haupt-Gallery mit Grid
+│   │   │   ├── AssetCard.svelte       # Session-Vorschau (finale Version)
+│   │   │   ├── AssetDetail.svelte     # Detail-Ansicht mit allen Versionen
+│   │   │   ├── AssetGrid.svelte       # Responsive Grid-Layout
+│   │   │   ├── FilterBar.svelte       # Filter nach Labels/Status/Projekt
+│   │   │   └── ProjectSelector.svelte # Projekt-Auswahl/Filter
+│   │   ├── templates/                 # [NEW] Reference Template components
+│   │   │   ├── TemplateManager.svelte # Templates verwalten
+│   │   │   ├── TemplateCard.svelte    # Template-Vorschau
+│   │   │   ├── TemplateEditor.svelte  # Template erstellen/editieren
+│   │   │   └── TemplateSelector.svelte# In Workflow: Template auswählen
 │   │   ├── workflow/                  # [NEW] Workflow components
 │   │   │   ├── WorkflowSteps.svelte   # Step navigation
 │   │   │   ├── StepImage.svelte       # Upload/Generate
@@ -153,7 +163,11 @@ src/
 │   │       └── tooltip/               # [NEW]
 │   │
 │   ├── services/
-│   │   └── asset-store.ts             # [NEW] Asset CRUD service
+│   │   ├── asset-store.ts             # [NEW] Session/Project/Template CRUD
+│   │   └── file-store.ts              # [NEW] File upload/download service
+│   │
+│   ├── types/
+│   │   └── asset-types.ts             # [NEW] Asset interfaces
 │   │
 │   ├── config/
 │   │   ├── prompts.ts                 # [NEW] Base prompts
@@ -178,18 +192,33 @@ src/
 │       ├── generate-3d/+server.ts     # 3D gen (Hunyuan3D v3)
 │       ├── remesh/+server.ts          # Mesh optimization
 │       ├── segment/+server.ts         # [NEW] Part segmentation
-│       ├── assets/+server.ts          # [NEW] Asset CRUD
-│       ├── assets/[id]/+server.ts     # [NEW] Single asset ops
+│       ├── sessions/                  # [NEW] Session management
+│       │   ├── +server.ts             # List/Create sessions
+│       │   └── [id]/
+│       │       ├── +server.ts         # Session CRUD
+│       │       └── files/+server.ts   # Add files to session
+│       ├── projects/                  # [NEW] Project management
+│       │   ├── +server.ts             # List/Create projects
+│       │   └── [id]/+server.ts        # Project CRUD
+│       ├── templates/                 # [NEW] Template management
+│       │   ├── +server.ts             # List/Create templates
+│       │   └── [id]/+server.ts        # Template CRUD
 │       └── health/+server.ts          # Health check
 │
 ├── static/
-│   └── assets/                        # [NEW] Asset storage
-│       ├── index.json                 # Asset index
-│       └── {asset-id}/                # Per-asset folder
-│           ├── metadata.json
-│           ├── images/
-│           ├── models/
-│           └── history/
+│   └── data/                          # [NEW] Asset storage
+│       ├── projects.json              # Project index
+│       ├── templates/                 # Reference templates
+│       │   ├── index.json
+│       │   └── {template-id}/
+│       └── sessions/                  # Generation sessions
+│           ├── index.json             # Session index (für Filter)
+│           └── {session-id}/
+│               ├── metadata.json
+│               ├── images/
+│               ├── views/
+│               ├── models/
+│               └── parts/
 │
 └── app.css                            # OKLCH theme + custom styles
 ```
@@ -206,8 +235,13 @@ src/
 | `/api/generate-3d` | POST | `{views: {front, left?, right?, back?}}` | `{modelUrl, thumbnail}` | hunyuan3d-v3 |
 | `/api/remesh` | POST | `{modelUrl, polycount?, topology?}` | `{modelUrl, fileSize}` | meshy/v5/remesh |
 | `/api/segment` | POST | `{modelUrl}` | `{parts: [...], bestMaskIndex}` | hunyuan-part |
-| `/api/assets` | GET/POST | - / `{metadata}` | `{assets}` / `{id}` | - |
-| `/api/assets/[id]` | GET/PUT/DELETE | - / `{metadata}` | `{asset}` | - |
+| `/api/sessions` | GET/POST | filters / `{metadata}` | `{sessions}` / `{id}` | - |
+| `/api/sessions/[id]` | GET/PUT/DEL | - / `{updates}` | `{session}` | - |
+| `/api/sessions/[id]/files` | POST | `{file, type}` | `{fileId}` | - |
+| `/api/projects` | GET/POST | - / `{name}` | `{projects}` / `{id}` | - |
+| `/api/projects/[id]` | GET/PUT/DEL | - / `{updates}` | `{project}` | - |
+| `/api/templates` | GET/POST | - / `{template}` | `{templates}` / `{id}` | - |
+| `/api/templates/[id]` | GET/PUT/DEL | - / `{updates}` | `{template}` | - |
 | `/api/health` | GET | - | `{status, services}` | - |
 
 ---
@@ -305,50 +339,164 @@ const canGenerate3D = $derived(hasMultiViews && !isProcessing);
 
 ---
 
-## Asset Storage Schema
+## Asset Storage Schema (Extended)
+
+### File Structure
+
+```
+static/data/
+├── projects.json               # Alle Projekte
+├── templates/                  # Reference Templates
+│   ├── index.json              # Template-Index
+│   └── {template-id}/
+│       ├── metadata.json
+│       └── reference.png       # Referenz-Bild
+│
+└── sessions/                   # Generation Sessions
+    ├── index.json              # Session-Index (für Filter/Search)
+    └── {session-id}/
+        ├── metadata.json       # Session-Daten + Finals
+        ├── images/             # ALLE generierten Bilder
+        │   ├── img_001.png
+        │   └── img_002.png     # (nichts wird gelöscht)
+        ├── views/              # ALLE View-Bilder
+        ├── models/             # ALLE 3D-Modelle
+        └── parts/              # ALLE Segmentierungen
+```
+
+### TypeScript Interfaces
 
 ```typescript
-// static/assets/{asset-id}/metadata.json
-interface AssetMetadata {
+// src/lib/types/asset-types.ts
+
+/** Projekt - gruppiert mehrere Sessions */
+interface Project {
   id: string;
+  name: string;
+  description?: string;
   createdAt: string;
   updatedAt: string;
-  name: string;
+}
 
+/** Reference Template - Bild + Prompt für konsistente Generierungen */
+interface ReferenceTemplate {
+  id: string;
+  name: string;
+  imageUrl: string;           // Pfad zum Referenz-Bild
+  prompt: string;             // Basis-Prompt
+  style?: string;             // Stil-Beschreibung
+  tags: string[];             // Labels
+  createdAt: string;
+}
+
+/** Generierte Datei mit Metadaten */
+interface GeneratedFile {
+  id: string;
+  type: 'image' | 'view' | 'model' | 'part';
+  filename: string;           // Lokaler Dateiname
+  url: string;                // Vollständiger Pfad
+  prompt?: string;            // Verwendeter Prompt
+  aiModel?: string;           // Verwendetes AI-Modell
+  timestamp: string;
+  isFinal: boolean;           // Ist dies die finale Version?
+  metadata: Record<string, unknown>;
+}
+
+/** Generation Session - ein kompletter Pipeline-Durchlauf */
+interface GenerationSession {
+  id: string;
+  name: string;
+  projectId?: string;         // Optional: Zuordnung zu Projekt
+  status: 'in_progress' | 'completed' | 'archived';
+  labels: string[];           // User-definierte Labels
+  createdAt: string;
+  updatedAt: string;
+
+  // Referenz wenn verwendet
+  referenceTemplateId?: string;
+
+  // Prompts
   prompts: {
-    generation?: string;
-    edits?: string[];
-    style?: string;
+    initial: string;
+    edits: string[];
+    viewPrompts?: Record<string, string>;
   };
 
+  // ALLE Generierungen (nichts wird gelöscht)
+  generations: {
+    images: GeneratedFile[];    // Alle Bild-Versionen
+    views: GeneratedFile[];     // Alle View-Versionen
+    models: GeneratedFile[];    // Alle 3D-Modell-Versionen
+    parts: GeneratedFile[];     // Alle Segmentierungen
+  };
+
+  // Finale Versionen (werden dem User angezeigt)
+  finals: {
+    imageId?: string;           // ID der finalen Bild-Version
+    viewIds?: {                 // IDs der finalen Views
+      front?: string;
+      back?: string;
+      left?: string;
+      right?: string;
+    };
+    modelId?: string;           // ID des finalen Modells
+    optimizedModelId?: string;  // ID des optimierten Modells
+    partIds?: string[];         // IDs der finalen Parts
+  };
+
+  // Einstellungen
   settings: {
     imageQuality: 'low' | 'medium' | 'high';
+    multiViewModel: 'qwen' | 'nano-banana';
     polycount: number;
     topology: 'triangle' | 'quad';
   };
-
-  files: {
-    original: string;
-    edited?: string;
-    views: {
-      front?: string;
-      left?: string;
-      right?: string;
-      back?: string;
-    };
-    model: {
-      raw?: string;
-      optimized?: string;
-    };
-    parts: string[];
-  };
-
-  history: {
-    timestamp: string;
-    action: string;
-    file: string;
-  }[];
 }
+
+/** Session Index Entry - für schnelle Suche/Filter */
+interface SessionIndexEntry {
+  id: string;
+  name: string;
+  projectId?: string;
+  status: GenerationSession['status'];
+  labels: string[];
+  thumbnailUrl?: string;      // Finale Bild-URL für Vorschau
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+### API Endpoints (Asset Management)
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/sessions` | GET | List sessions (with filters) |
+| `/api/sessions` | POST | Create new session |
+| `/api/sessions/[id]` | GET | Get session with all files |
+| `/api/sessions/[id]` | PUT | Update session (name, labels, finals) |
+| `/api/sessions/[id]` | DELETE | Archive session (soft delete) |
+| `/api/sessions/[id]/files` | POST | Add generated file to session |
+| `/api/projects` | GET/POST | List/Create projects |
+| `/api/projects/[id]` | GET/PUT/DELETE | Project CRUD |
+| `/api/templates` | GET/POST | List/Create templates |
+| `/api/templates/[id]` | GET/PUT/DELETE | Template CRUD |
+
+### Reference Template Workflow
+
+```
+1. User wählt Template beim Start
+   └── TemplateSelector.svelte
+
+2. Template-Daten werden geladen
+   ├── Referenz-Bild URL
+   └── Basis-Prompt
+
+3. Bei Image Generation
+   ├── GPT-Image 1.5: Prompt = Template.prompt + User-Input
+   └── GPT-Image Edit: image_urls = [currentImage, Template.imageUrl]
+
+4. Konsistenz durch Referenz
+   └── Stil/Farben/Form werden beibehalten
 ```
 
 ---
